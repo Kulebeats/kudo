@@ -34,6 +34,13 @@ export class FailureLimiter {
     if (this.failures.size > 10_000) for (const k of [...this.failures.keys()]) this.recent(k);
   }
 
+  /** Takes back the latest failure, for a try that turned out to succeed. */
+  forgetOne(key: string): void {
+    const kept = this.failures.get(key);
+    kept?.pop();
+    if (kept && kept.length === 0) this.failures.delete(key);
+  }
+
   clear(key: string): void {
     this.failures.delete(key);
   }

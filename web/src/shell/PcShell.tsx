@@ -17,6 +17,23 @@ const NAV = [
 
 const SIDE_KEY = 'kudo.sidebar';
 
+// Storage can be refused (private browsing, blocked site data). The choice then lasts until the page closes.
+function readSide(): boolean {
+  try {
+    return localStorage.getItem(SIDE_KEY) !== 'hidden';
+  } catch {
+    return true;
+  }
+}
+
+function writeSide(open: boolean): void {
+  try {
+    localStorage.setItem(SIDE_KEY, open ? 'shown' : 'hidden');
+  } catch {
+    // Kept in memory only.
+  }
+}
+
 function NavLink({ path, current, quiet, children }: { path: string; current: string; quiet?: boolean; children: React.ReactNode }) {
   return (
     <a className={quiet ? 'nav quiet' : 'nav'} aria-current={path === current ? 'page' : undefined} {...linkProps(path)}>
@@ -27,12 +44,12 @@ function NavLink({ path, current, quiet, children }: { path: string; current: st
 
 export function PcShell({ page, path, showAdd }: { page: Page; path: string; showAdd: boolean }) {
   const { theme } = useTheme();
-  const [sideOpen, setSideOpen] = useState(() => localStorage.getItem(SIDE_KEY) !== 'hidden');
+  const [sideOpen, setSideOpen] = useState(readSide);
 
   function toggleSide() {
     const next = !sideOpen;
     setSideOpen(next);
-    localStorage.setItem(SIDE_KEY, next ? 'shown' : 'hidden');
+    writeSide(next);
   }
 
   return (

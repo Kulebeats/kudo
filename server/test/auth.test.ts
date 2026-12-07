@@ -143,6 +143,20 @@ describe('signing in', () => {
     expect(res.headers['retry-after']).toBeDefined();
   });
 
+  it('counts parallel wrong passwords before checking them', async () => {
+    const one = app();
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => request(one).post('/api/login').send({ password: 'not the password' })),
+    );
+    expect(results.filter((r) => r.status === 429)).toHaveLength(3);
+    expect(results.filter((r) => r.status === 401)).toHaveLength(5);
+  });
+
+  it('does not count a right password towards the limit', async () => {
+    const one = app();
+    for (let i = 0; i < 6; i++) await request(one).post('/api/login').send({ password: PASSWORD }).expect(200);
+  });
+
   it('refuses a sign-in posted from another site', async () => {
     await request(app())
       .post('/api/login')

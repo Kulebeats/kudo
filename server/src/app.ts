@@ -119,24 +119,27 @@ export function createApp(config: Config, db: Db) {
   const overall = new FailureLimiter(50, 15 * MINUTE);
 
   api.post('/login', async (req, res) => {
+    const password: unknown = (req.body as { password?: unknown } | undefined)?.password;
+    if (typeof password !== 'string' || password.length === 0 || password.length > 200) {
+      return fail(res, 400, 'Enter your password.');
+    }
     const address = req.ip ?? 'unknown';
     const wait = Math.max(perAddress.retryAfter(address), overall.retryAfter('all'));
     if (wait > 0) {
       res.setHeader('Retry-After', String(wait));
       return fail(res, 429, `Too many wrong passwords. Try again in ${Math.ceil(wait / 60)} minutes.`);
     }
-    const password: unknown = (req.body as { password?: unknown } | undefined)?.password;
-    if (typeof password !== 'string' || password.length === 0 || password.length > 200) {
-      return fail(res, 400, 'Enter your password.');
-    }
+    // The try is counted as a failure before anything slow runs, so a burst of parallel tries cannot slip past the limit.
+    // It is taken back if the password turns out to be right.
+    perAddress.fail(address);
+    overall.fail('all');
     const account = await findAccount(db);
     if (!account) return fail(res, 503, 'KuDo has no account yet. Set KUDO_PASSWORD on the server and restart it.');
     if (!(await verifyPassword(password, account.passwordHash))) {
-      perAddress.fail(address);
-      overall.fail('all');
       return fail(res, 401, 'That password is not right.');
     }
     perAddress.clear(address);
+    overall.forgetOne('all');
     const { token, expiresAt } = await createSession(db, account.id, req.headers['user-agent'], config.sessionDays);
     setCookie(req, res, token, expiresAt);
     res.json({ username: account.username } satisfies Me);
