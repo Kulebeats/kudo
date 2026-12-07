@@ -67,7 +67,7 @@ Internet (HTTPS)
 - **Docker Compose** runs everything. Each app is its own container with its own settings file, so one app can be updated or restarted without touching the others.
 - **Caddy** gives each app its own subdomain and renews HTTPS certificates by itself. An installable app requires HTTPS.
 - **Backups:** a nightly dump of each database, kept for 30 days on the server and copied off the server. A restore is rehearsed in 0.9.
-- **Deploys:** pushing a version tag builds the container image for `linux/arm64` and the server pulls it. Rolling back is redeploying the previous tag.
+- **Deploys:** pushing a version tag builds the container image for `linux/amd64` and `linux/arm64`, and the server pulls it. Rolling back is redeploying the previous tag.
 - **Secrets** (database password, Microsoft and Google keys, push keys) live only in a settings file on the server, never in the repository.
 
 ### What already exists on the server (checked 7 December 2026)
@@ -78,12 +78,14 @@ So 0.1 does not build hosting from nothing. It adds KuDo as its own Compose proj
 
 Checks and gaps to close in 0.1:
 
-- **Always Free check.** The Oracle account is a Free Trial. When the trial ends, only Always Free resources keep running. A server of 2 CPUs and 12 GB is Always Free only if its shape is `VM.Standard.A1.Flex` (ARM). Confirm the shape in the Oracle console before anything is deployed. If it is another shape, the server must be recreated as A1.Flex or the account upgraded.
-- **ARM64 images.** An A1.Flex server has an ARM processor, so every KuDo container image is built for `linux/arm64`. The build is set up for that from the first deploy, and no dependency without an ARM64 build is used.
+- **The server must move or be paid for.** The Oracle account is a Free Trial, ending around 15 December 2026. The current server's shape is `VM.Standard.E5.Flex` (AMD x86, 1 OCPU, 12 GB), which is a paid shape. Oracle reclaims it a few days after the trial ends. There are two ways forward, and Kule is deciding between them:
+    - **Move to `VM.Standard.A1.Flex` (ARM).** This is the Always Free shape. The console showed a free allowance of up to 2 OCPU and 12 GB in total on 7 December 2026. It costs nothing, but everything on the server has to be rebuilt for ARM and moved across, including the other app's data.
+    - **Upgrade the account and keep E5.Flex.** Nothing moves, and the server is billed monthly.
+- **Images for both processors.** Until that is decided, every KuDo container image is built for both `linux/amd64` and `linux/arm64`, so the same version tag runs on either server. No dependency without builds for both is used.
 - **Backups off the server.** Today they stay on the same disk.
 - **A domain.** There is no owned domain yet.
 
-Needed from Kule before 0.1 can finish: the server's shape, a way in for the build session, and a domain or subdomain to point at it.
+Needed from Kule before 0.1 can finish: the decision between A1.Flex and a paid E5.Flex, a way in for the build session, and a domain or subdomain to point at it.
 
 ## 4. Each version in detail
 
