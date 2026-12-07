@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { StoredRecord, SyncOp, TaskData } from '@kudo/shared';
 import { KudoDb } from './db';
 import { rebase } from './merge';
-import { change, create, db, setTransport, syncNow, syncStatus, setDatabase } from './store';
+import { change, create, db, InvalidChange, setTransport, syncNow, syncStatus, setDatabase } from './store';
 
 let n = 0;
 let serverRev = 0;
@@ -70,6 +70,38 @@ describe('the device-first store', () => {
     });
     await syncNow();
     expect((await db.records.get('other'))?.data).toMatchObject({ title: 'From the PC' });
+  });
+});
+
+describe('change rules', () => {
+  it('refuses a change that breaks the field rules and saves nothing', async () => {
+    await expect(create('task', { title: 'x'.repeat(501) })).rejects.toBeInstanceOf(InvalidChange);
+    expect(await db.outbox.count()).toBe(0);
+    expect(await db.records.count()).toBe(0);
+  });
+
+  it('gives each change a later time than the one before, even in the same millisecond', async () => {
+    const id = await create('task', { title: 'A' });
+    await change('task', id, { title: 'B' });
+    await change('task', id, { title: 'C' });
+    const times = (await db.outbox.toArray()).map((o) => o.at);
+    expect(times[1]).toBeGreaterThan(times[0]!);
+    expect(times[2]).toBeGreaterThan(times[1]!);
+  });
+
+  it('drops a stored change the server refuses, so the rest still sync', async () => {
+    await db.outbox.add({ id: 'old', type: 'task', fields: { title: '' }, at: 1 });
+    const id = await create('task', { title: 'Good' });
+    let calls = 0;
+    setTransport(async ({ ops }) => {
+      calls++;
+      if (ops.some((o) => o.fields.title === '')) return new Response('{"error":"Bad value"}', { status: 400 });
+      return new Response(JSON.stringify({ records: [], rev: 1, more: false }), { status: 200 });
+    });
+    await syncNow();
+    expect(calls).toBe(2);
+    expect(await db.outbox.count()).toBe(0);
+    expect((await db.records.get(id))?.data).toMatchObject({ title: 'Good' });
   });
 });
 

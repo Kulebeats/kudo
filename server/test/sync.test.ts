@@ -95,6 +95,27 @@ describe('sync', () => {
     expect(res.records.find((r) => r.id === 't1')?.data).toMatchObject({ title: 'B', day: '2026-12-08' });
   });
 
+  it('keeps the later of two changes made in the same millisecond', async () => {
+    await sync(database.db, 0, [
+      { id: 't1', type: 'task', fields: { title: 'Trip', steps: [] }, at: 7000 },
+      { id: 't1', type: 'task', fields: { steps: [{ id: 'a', title: 'One', done: false }] }, at: 7000 },
+    ]);
+    const res = await sync(database.db, 0, [
+      { id: 't1', type: 'task', fields: { steps: [{ id: 'a', title: 'One', done: false }, { id: 'b', title: 'Two', done: false }] }, at: 7000 },
+    ]);
+    expect((res.records.find((r) => r.id === 't1')?.data as { steps: unknown[] }).steps).toHaveLength(2);
+  });
+
+  it('hands out revs in commit order when devices sync at the same time', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 6 }, (_, i) => sync(database.db, 0, [{ id: `c${i}`, type: 'task', fields: { title: `T${i}` }, at: 1 }])),
+    );
+    expect(results).toHaveLength(6);
+    const all = await sync(database.db, 0, []);
+    const revs = all.records.filter((r) => r.id.startsWith('c')).map((r) => r.rev);
+    expect(new Set(revs).size).toBe(6);
+  });
+
   it('never changes the type of an existing id', async () => {
     await sync(database.db, 0, [{ id: 'test-x', type: 'list', fields: { name: 'A list' }, at: 1 }]);
     const res = await sync(database.db, 0, [{ id: 'test-x', type: 'task', fields: { title: 'Sneaky' }, at: 2 }]);

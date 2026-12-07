@@ -1,4 +1,4 @@
-import { DEFAULTS, MAX_OPS_PER_SYNC, type DataOf, type RecordType, type StoredRecord, type SyncResponse } from '@kudo/shared';
+import { checkFields, DEFAULTS, MAX_OPS_PER_SYNC, type DataOf, type RecordType, type StoredRecord, type SyncResponse } from '@kudo/shared';
 import { KudoDb, type OutboxOp } from './db';
 import { previousValues, rebase } from './merge';
 
@@ -11,6 +11,16 @@ export let db = new KudoDb();
 /** For tests: a fresh database under another name. */
 export function setDatabase(next: KudoDb): void {
   db = next;
+}
+
+/** Thrown when a change breaks the field rules. Nothing is saved, so a bad change can never block sync. */
+export class InvalidChange extends Error {}
+
+let lastAt = 0;
+/** Change times on this device always go up, even within one millisecond, so their order is kept. */
+function nextAt(): number {
+  lastAt = Math.max(Date.now(), lastAt + 1);
+  return lastAt;
 }
 
 export function newId(): string {
@@ -31,13 +41,15 @@ export async function changeWith<T extends RecordType>(
   id: string,
   compute: (current: DataOf[T]) => Partial<DataOf[T]> | null,
 ): Promise<Partial<DataOf[T]>> {
-  const at = Date.now();
   let before: Record<string, unknown> = {};
   await db.transaction('rw', db.records, db.outbox, async () => {
+    const at = nextAt();
     const current = await db.records.get(id);
     const data = (current?.data ?? DEFAULTS[type](at)) as unknown as Record<string, unknown>;
     const fields = compute(data as unknown as DataOf[T]);
     if (!fields || Object.keys(fields).length === 0) return;
+    const problem = checkFields(type, fields as Record<string, unknown>);
+    if (problem) throw new InvalidChange(problem);
     before = previousValues(data, fields as Record<string, unknown>);
     await db.records.put({ id, type, rev: current?.rev ?? 0, data: { ...data, ...fields } as unknown as StoredRecord['data'] });
     await db.outbox.add({ id, type, fields: fields as Record<string, unknown>, at });
@@ -129,6 +141,15 @@ async function runOnce(): Promise<boolean> {
     onSignedOut();
     set('error');
     return false;
+  }
+  if (res.status === 400) {
+    // Changes saved by an older version of the app might break today's rules. Drop those, keep the rest.
+    const bad = batch.filter((op) => checkFields(op.type, op.fields));
+    if (bad.length) {
+      console.warn('Dropped changes the server refuses', bad);
+      await db.outbox.bulkDelete(bad.map((o) => o.seq!));
+      return true;
+    }
   }
   if (!res.ok) {
     set(res.status >= 502 && res.status <= 504 ? 'offline' : 'error');

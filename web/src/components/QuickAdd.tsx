@@ -47,7 +47,8 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
     const kindId = single && kindPick !== undefined ? kindPick : (p.kindId ?? defaults.kindId ?? null);
     return {
       ...defaults,
-      title: p.title,
+      // The rules allow 500 characters; a longer pasted line is cut rather than refused.
+      title: p.title.slice(0, 500),
       kindId,
       day: drop.has('day') ? (defaults.day ?? null) : (p.day ?? defaults.day ?? null),
       time: drop.has('time') ? null : p.time,

@@ -15,6 +15,9 @@ import { records } from './db/schema.js';
 
 export class BadSync extends Error {}
 
+/** Advisory lock key that serialises sync writes (any fixed number unique to this purpose). */
+const SYNC_LOCK = 4_242_001;
+
 /** Checks the shape of what a device sent. Throws BadSync with the reason. */
 export function readSyncRequest(body: unknown): { since: number; ops: SyncOp[] } {
   const b = body as { since?: unknown; ops?: unknown } | undefined;
@@ -43,6 +46,9 @@ export function readSyncRequest(body: unknown): { since: number; ops: SyncOp[] }
 export async function sync(db: Db, since: number, ops: SyncOp[], now = Date.now()): Promise<SyncResponse> {
   if (ops.length) {
     await db.transaction(async (tx) => {
+      // One writer at a time. Revs then commit in the order they are handed out, so a device that has
+      // read up to rev N can never miss a write that took a lower rev but committed later.
+      await tx.execute(sql`select pg_advisory_xact_lock(${SYNC_LOCK})`);
       const ids = [...new Set(ops.map((o) => o.id))].sort();
       // Lock in a fixed order so two devices syncing at once cannot deadlock.
       const existing = await tx
@@ -67,7 +73,8 @@ export async function sync(db: Db, since: number, ops: SyncOp[], now = Date.now(
         }
         if (rec.type !== op.type) continue; // An id belongs to one type for good.
         for (const [key, value] of Object.entries(op.fields)) {
-          if ((rec.fieldTimes[key] ?? -1) < at) {
+          // Equal times go to the change that arrived later: changes from one device arrive in the order made.
+          if ((rec.fieldTimes[key] ?? -1) <= at) {
             rec.data[key] = value;
             rec.fieldTimes[key] = at;
           }
