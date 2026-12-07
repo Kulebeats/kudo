@@ -30,4 +30,4 @@ C:\Dev\kudo
     prototype\         snapshot of the prototype source (reference only, kept out of git)
 ```
 
-App code arrives in 0.1 (`web\`, `server\`, `shared\`, `deploy\`).
+App code lives in `web\`, `server\` and `shared\`, with tests in `e2e\` and hosting examples in `deploy\`.

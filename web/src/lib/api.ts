@@ -1,0 +1,43 @@
+import type { ApiError, Health, Me } from '@kudo/shared';
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** The server could not be reached at all (no signal, or it is down). */
+export class OfflineError extends Error {}
+
+async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new OfflineError('KuDo cannot reach its server.');
+  }
+  if (res.status === 204) return undefined as T;
+  const data = (await res.json().catch(() => undefined)) as T | ApiError | undefined;
+  if (!res.ok) {
+    const message = data && typeof data === 'object' && 'error' in data ? data.error : `The server answered ${res.status}.`;
+    // A gateway error means the proxy is up but KuDo behind it is not.
+    if (res.status >= 502 && res.status <= 504) throw new OfflineError(message);
+    throw new HttpError(res.status, message);
+  }
+  return data as T;
+}
+
+export const api = {
+  health: () => call<Health>('GET', '/health'),
+  me: () => call<Me>('GET', '/me'),
+  login: (password: string) => call<Me>('POST', '/login', { password }),
+  logout: () => call<void>('POST', '/logout'),
+};

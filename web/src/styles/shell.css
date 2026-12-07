@@ -1,0 +1,326 @@
+/* ---------- PC shell: sidebar and main area ---------- */
+.pc {
+  min-height: 100%;
+  display: flex;
+  background: var(--bg);
+}
+
+.side {
+  flex: 0 0 232px;
+  max-width: 232px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 20px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--side);
+  white-space: nowrap;
+  transition:
+    flex-basis 0.3s var(--ease),
+    max-width 0.3s var(--ease),
+    padding 0.3s var(--ease),
+    opacity 0.2s var(--ease);
+}
+.side.hidden {
+  flex-basis: 0;
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    flex-basis 0.3s var(--ease),
+    max-width 0.3s var(--ease),
+    padding 0.3s var(--ease),
+    opacity 0.2s var(--ease),
+    visibility 0s 0.3s;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 16px;
+  font-size: var(--t16);
+  line-height: var(--l16);
+  font-weight: 600;
+}
+.wordmark svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.nav {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: var(--t14);
+  line-height: var(--l14);
+  color: var(--text);
+  transition: background 0.15s var(--ease);
+}
+.nav:hover {
+  background: var(--surface2);
+}
+.nav[aria-current='page'] {
+  background: var(--surface2);
+  font-weight: 600;
+}
+.nav .label {
+  flex: 1;
+}
+.nav.quiet {
+  color: var(--text2);
+}
+
+.side-section {
+  width: 100%;
+  min-height: 28px;
+  margin-top: 16px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text3);
+  border-radius: 6px;
+}
+.side-section:hover {
+  color: var(--text);
+}
+.side-spacer {
+  flex: 1;
+  min-height: 16px;
+}
+
+.main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 28px 40px 40px var(--gutter);
+  display: flex;
+  flex-direction: column;
+}
+.side-toggle {
+  position: absolute;
+  left: 8px;
+  top: 29px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.page-head .sub {
+  margin-top: 4px;
+  color: var(--text2);
+}
+.page-body {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Quick add box. The typing arrives in 0.2. */
+.add-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  color: var(--text3);
+}
+.add-box .grow {
+  flex: 1;
+  min-width: 0;
+}
+.add-box svg {
+  flex: none;
+}
+
+.section {
+  margin-top: 40px;
+}
+.section > .h2 {
+  margin-bottom: 8px;
+}
+.narrow {
+  max-width: 640px;
+}
+.section-note {
+  margin-top: 8px;
+  max-width: 560px;
+}
+
+/* ---------- Phone shell: header, scrolling page and bottom bar ---------- */
+.phone {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.phone-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-top: env(safe-area-inset-top);
+  scrollbar-width: none;
+}
+.phone-scroll::-webkit-scrollbar {
+  display: none;
+}
+.phone-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 8px 8px 20px;
+}
+.phone-head.with-back {
+  padding-left: 8px;
+}
+.phone-head .titles {
+  flex: 1;
+  min-width: 0;
+}
+.phone-head .h1 {
+  margin-top: 4px;
+}
+.phone-body {
+  padding: 8px 20px 32px;
+  display: flex;
+  flex-direction: column;
+}
+.phone .section {
+  margin-top: 32px;
+}
+
+.bottom {
+  flex: none;
+  background: var(--bg);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-add {
+  padding: 8px 16px;
+}
+.bottom-add .add-box {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: var(--t16);
+  line-height: var(--l16);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  padding: 0 8px 8px;
+}
+.tab {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text2);
+  text-align: center;
+  transition: color 0.15s var(--ease);
+}
+.tab[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- Sign-in and the plain full-page states ---------- */
+.gate {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+}
+.gate-box {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+}
+.gate-box .wordmark {
+  padding: 0;
+  margin-bottom: 32px;
+  font-size: var(--t20);
+  line-height: var(--l20);
+}
+.gate-box .h1 {
+  margin-bottom: 4px;
+}
+.gate-box form {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+}
+.gate-box .btn {
+  margin-top: 16px;
+}
+.gate-note {
+  margin-top: 16px;
+}
+
+/* ---------- Component sheet ---------- */
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 32px 40px;
+}
+.sheet-grid > section > .h2 {
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line2);
+}
+.sheet-stack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.swatch i {
+  display: block;
+  height: 32px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--line2);
+}
+.type-sample {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.type-sample .cap {
+  width: 48px;
+  flex: none;
+}
