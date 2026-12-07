@@ -1,0 +1,10 @@
+# The prototype snapshot holds sample tasks with real names. It stays on the PC only.
+design/prototype/
+
+# Secrets and local settings never go in the repository
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
