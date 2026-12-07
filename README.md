@@ -1,11 +1,63 @@
 # KuDo
 
-Kule's to-do app for phone and PC, replacing Microsoft To Do. A real, installable app hosted on Kule's Oracle Cloud server.
+Kule's to-do app for phone and PC, replacing Microsoft To Do. An installable web app (PWA) with its own server.
 
-Status: planning. No app code yet. Current version: none released.
+Current version: **0.1** (foundation: sign-in, the empty app shell on phone and PC, light and dark, installable). See [CHANGELOG.md](CHANGELOG.md).
 
 - What KuDo is and does: [docs/SPEC.md](docs/SPEC.md)
 - How it gets built, version by version: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
 - How versions and tags work: [VERSIONING.md](VERSIONING.md)
-- What changed in each version: [CHANGELOG.md](CHANGELOG.md)
-- Design source of truth: the prototype canvas at https://claude.ai/artifact/K9u17mbZu1nNyvZhjaj857. A snapshot of its source is in `design/prototype/` for reference. Those files are a design reference, not app code. They hold sample tasks with real names, so `.gitignore` keeps them out of the public repository.
+- Design source of truth: the prototype canvas at https://claude.ai/artifact/K9u17mbZu1nNyvZhjaj857. A snapshot of its source is kept in `design/prototype/` on the PC only; `.gitignore` keeps it out of this public repository because its sample tasks hold real names.
+
+## Run it with Docker
+
+Needs Docker with Compose.
+
+```sh
+cp .env.example .env     # then fill in POSTGRES_PASSWORD and KUDO_PASSWORD
+docker compose up -d --build
+```
+
+Open http://localhost:3000 and sign in with `KUDO_PASSWORD`. The password is read only on the first start, to create the account. To change it later:
+
+```sh
+docker compose exec app node server/dist/scripts/set-password.js
+```
+
+It asks for the new password and signs every device out.
+
+Installing to a phone's home screen needs an `https` address, so it works on `localhost` on the PC but not over the network until KuDo is behind a domain with HTTPS. `deploy/Caddyfile.example` shows the proxy site for that.
+
+## Develop
+
+Needs Node 22 and PostgreSQL.
+
+```sh
+npm install
+cp .env.example .env     # set DATABASE_URL and KUDO_PASSWORD
+npm run dev              # API on :3000, web app on :5173 with live reload
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run check` | Type check, lint and unit tests |
+| `npm run build` | Builds the web app and the server into `web/dist` and `server/dist` |
+| `npm run e2e` | Browser tests at phone and PC sizes against the built app (needs a `kudo_e2e` database) |
+| `npm run db:generate` | Writes a migration after a change to `server/src/db/schema.ts` |
+| `npm run icons` | Redraws the app icons |
+
+Unit tests use `TEST_DATABASE_URL` (default `postgres://kudo:kudo-local-only@localhost:5432/kudo_test`), and end-to-end tests use `E2E_DATABASE_URL`.
+
+## Layout
+
+```
+shared/   types and constants used by both sides
+server/   Express API, PostgreSQL through Drizzle, sign-in; serves the built web app
+web/      React app: tokens, the shared component set, phone and PC shells
+e2e/      Playwright tests
+deploy/   example reverse-proxy site
+```
+
+## Images
+
+Each version tag (`v0.1.0`) publishes `ghcr.io/kulebeats/kudo` for `linux/amd64` and `linux/arm64`, so the same tag runs on an x86 or an ARM server.

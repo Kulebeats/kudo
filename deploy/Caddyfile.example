@@ -1,0 +1,8 @@
+# Example site for Caddy on the server, for when KuDo has a domain. Not used yet.
+# Replace kudo.example.com with the real name. Caddy fetches and renews the HTTPS certificate itself.
+# Set TRUST_PROXY=1 in KuDo's .env when it runs behind this.
+kudo.example.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:3000
+}

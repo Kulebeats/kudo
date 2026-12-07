@@ -1,0 +1,105 @@
+/*
+ * KuDo design tokens. Values come from the prototype after the Impeccable pass (docs/SPEC.md, section 4).
+ * Type sizes are 12, 14, 16, 20 and 28 only. Spacing sits on a 4px grid.
+ */
+:root {
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial,
+    sans-serif;
+  --ease: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* The type scale: size / line height. */
+  --t12: 12px;
+  --l12: 16px;
+  --t14: 14px;
+  --l14: 20px;
+  --t16: 16px;
+  --l16: 22px;
+  --t20: 20px;
+  --l20: 24px;
+  --t28: 28px;
+  --l28: 34px;
+
+  /* Density for a mouse and keyboard. The phone block below overrides these. */
+  --body: var(--t14);
+  --body-l: var(--l14);
+  --control: 36px;
+  --control-radius: 6px;
+  --row: 40px;
+  --tick-box: 40px;
+  --tick: 18px;
+  --icon-button: 32px;
+  --switch-w: 40px;
+  --switch-h: 24px;
+  --gutter: 48px;
+}
+
+/* Keep in step with web/src/lib/useIsPhone.ts. */
+@media (max-width: 759.98px) {
+  :root {
+    --body: var(--t16);
+    --body-l: var(--l16);
+    --control: 48px;
+    --control-radius: 8px;
+    --row: 48px;
+    --tick-box: 44px;
+    --tick: 20px;
+    --icon-button: 44px;
+    --switch-w: 48px;
+    --switch-h: 28px;
+    --gutter: 20px;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side: #f4f5f7;
+  --surface: #ffffff;
+  --surface2: #eef0f3;
+  --text: #15171c;
+  --text2: #4a4f5a;
+  --text3: #646a76;
+  --line: #e4e6ea;
+  --line2: #c9cdd4;
+  --accent: #2563c9;
+  --onaccent: #ffffff;
+  --soft: #e9effa;
+  --people: #8a3a8f;
+  --work: #9a4a12;
+  --errands: #26734f;
+  --now: #b93a0a;
+  --scrim: rgb(12 14 17 / 0.4);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111317;
+  --side: #0c0e11;
+  --surface: #181b20;
+  --surface2: #22262d;
+  --text: #eceef2;
+  --text2: #b4b9c3;
+  --text3: #959ba7;
+  --line: #262a31;
+  --line2: #3a404a;
+  --accent: #8fb1f5;
+  --onaccent: #0c1830;
+  --soft: #1b2740;
+  --people: #dda0e0;
+  --work: #e7a06e;
+  --errands: #74c7a0;
+  --now: #ff9166;
+  --scrim: rgb(0 0 0 / 0.6);
+}
+
+:root[data-contrast='high'] {
+  --text2: var(--text);
+  --text3: var(--text);
+  --line: var(--line2);
+}
+:root[data-theme='light'][data-contrast='high'] {
+  --line2: #7f8590;
+}
+:root[data-theme='dark'][data-contrast='high'] {
+  --line2: #7c828d;
+}
