@@ -324,3 +324,10 @@
   width: 48px;
   flex: none;
 }
+.section-title {
+  margin-top: 40px;
+}
+.sync-mark {
+  padding: 4px 12px 0;
+  color: var(--text3);
+}

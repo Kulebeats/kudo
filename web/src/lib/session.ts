@@ -41,5 +41,8 @@ export function useSession() {
     void check().then(setSession);
   }, []);
 
-  return { session, signIn, signOut, retry };
+  /** The server said this device is no longer signed in (signed out elsewhere, or the password changed). */
+  const expired = useCallback(() => setSession({ state: 'signedOut' }), []);
+
+  return { session, signIn, signOut, expired, retry };
 }

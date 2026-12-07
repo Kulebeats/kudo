@@ -1,0 +1,293 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular } from '@fluentui/react-icons';
+import { REMINDERS, REPEATS, dayLabel, stepProgress, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
+import {
+  addStep,
+  deleteStep,
+  deleteTask,
+  moveStep,
+  moveToBacklog,
+  renameStep,
+  setDone,
+  toggleStep,
+  updateTask,
+} from '../data/actions';
+import { useTask, type Kind, type List, type Task } from '../data/hooks';
+import { closeTask } from '../lib/router';
+import { useIsPhone } from '../lib/useIsPhone';
+import { Button, IconButton, Panel, Tick } from './index';
+
+const REPEAT_LABEL: Record<Repeat, string> = {
+  daily: 'Every day',
+  weekdays: 'Every weekday',
+  weekly: 'Every week',
+  monthly: 'Every month',
+  yearly: 'Every year',
+};
+const REMINDER_LABEL: Record<Reminder, string> = {
+  none: 'None',
+  'at-time': 'At the time',
+  '10-min': '10 minutes before',
+  '1-hour': '1 hour before',
+  'day-before': 'The day before',
+};
+
+/** Links found in notes, shown under them so they open with one tap. */
+export function findLinks(text: string): string[] {
+  return [...new Set(text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? [])].slice(0, 20);
+}
+
+/** Saves a text field when it loses focus (or the panel closes), so typing does not create a change per letter. */
+function useDraft(value: string, save: (v: string) => void) {
+  const [draft, setDraft] = useState(value);
+  const [focused, setFocused] = useState(false);
+  const pending = useRef<{ draft: string; value: string; save: (v: string) => void } | null>(null);
+  useEffect(
+    () => () => {
+      const p = pending.current;
+      if (p && p.draft !== p.value) p.save(p.draft);
+    },
+    [],
+  );
+  return {
+    value: focused ? draft : value,
+    onFocus: () => {
+      setDraft(value);
+      setFocused(true);
+      pending.current = { draft: value, value, save };
+    },
+    onChange: (e: { target: { value: string } }) => {
+      setDraft(e.target.value);
+      pending.current = { draft: e.target.value, value, save };
+    },
+    onBlur: () => {
+      setFocused(false);
+      pending.current = null;
+      if (draft !== value) save(draft);
+    },
+  };
+}
+
+export function TaskDetailsHost({ id, kinds, lists, today }: { id: string | null; kinds: readonly Kind[]; lists: readonly List[]; today: string }) {
+  const task = useTask(id);
+  const isPhone = useIsPhone();
+  // A link to a task that no longer exists (deleted on another device) just closes.
+  useEffect(() => {
+    if (id && task === null) closeTask();
+  }, [id, task]);
+  return (
+    <Panel kind={isPhone ? 'screen' : 'drawer'} title="Task details" open={!!id && !!task} onClose={closeTask} hideTitle>
+      {task && <TaskDetails task={task} kinds={kinds} lists={lists} today={today} />}
+    </Panel>
+  );
+}
+
+function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonly Kind[]; lists: readonly List[]; today: string }) {
+  const kind = kinds.find((k) => k.id === task.kindId);
+  const steps = stepProgress(task.steps);
+  const save = (fields: Partial<TaskData>, text?: string) => void updateTask(task, fields, text);
+  const title = useDraft(task.title, (v) => v.trim() && save({ title: v.trim() }, 'Renamed the task'));
+  const notes = useDraft(task.notes, (v) => save({ notes: v }));
+  const [stepDraft, setStepDraft] = useState('');
+  const stepInput = useRef<HTMLInputElement>(null);
+  const afterDeadline = task.day && task.deadline && task.day > task.deadline;
+
+  function submitStep() {
+    const t = stepDraft.trim();
+    if (!t) return;
+    setStepDraft('');
+    void addStep(task, t.slice(0, 500));
+    stepInput.current?.focus();
+  }
+
+  return (
+    <div className={task.done ? 'details done' : 'details'}>
+      <div className="d-title">
+        <Tick token={kind?.colour ?? 'text3'} checked={task.done} label={task.done ? 'Mark not done' : 'Finish task'} onChange={(d) => void setDone(task, d)} />
+        <label className="sr-only" htmlFor="d-title">
+          Title
+        </label>
+        <textarea id="d-title" rows={1} maxLength={500} {...title} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())} />
+      </div>
+
+      <div className="d-rows">
+        <div className="drow">
+          <label htmlFor="d-kind">Kind</label>
+          <select id="d-kind" value={task.kindId ?? ''} onChange={(e) => save({ kindId: e.target.value || null }, 'Changed the kind')}>
+            <option value="">No kind</option>
+            {kinds.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="drow">
+          <label htmlFor="d-list">List</label>
+          <select id="d-list" value={task.listId ?? ''} onChange={(e) => save({ listId: e.target.value || null }, 'Changed the list')}>
+            <option value="">No list</option>
+            {lists.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <DateRow id="d-day" label="Day" value={task.day} today={today} onChange={(day) => save(day ? { day, backlog: false } : { day: null, time: null, evening: false }, day ? 'Changed the day' : 'Cleared the day')} />
+        <div className="drow">
+          <label htmlFor="d-time">Time</label>
+          <input id="d-time" type="time" value={task.time ?? ''} onChange={(e) => save({ time: e.target.value || null, evening: false, ...(task.day ? {} : { day: today }) }, 'Changed the time')} />
+          {task.time && (
+            <IconButton label="Clear the time" onClick={() => save({ time: null }, 'Cleared the time')}>
+              <Dismiss16Regular />
+            </IconButton>
+          )}
+        </div>
+        <DateRow id="d-deadline" label="Deadline" value={task.deadline} today={today} onChange={(deadline) => save({ deadline }, deadline ? 'Changed the deadline' : 'Cleared the deadline')} />
+        <div className="drow">
+          <label htmlFor="d-repeat">Repeat</label>
+          <select id="d-repeat" value={task.repeat ?? ''} onChange={(e) => save({ repeat: (e.target.value || null) as Repeat | null }, 'Changed the repeat')}>
+            <option value="">Never</option>
+            {REPEATS.map((r) => (
+              <option key={r} value={r}>
+                {REPEAT_LABEL[r]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="drow">
+          <label htmlFor="d-reminder">Reminder</label>
+          <select id="d-reminder" value={task.reminder} onChange={(e) => save({ reminder: e.target.value as Reminder }, 'Changed the reminder')}>
+            {REMINDERS.map((r) => (
+              <option key={r} value={r}>
+                {REMINDER_LABEL[r]}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {afterDeadline && <p className="d-warn">The planned day is after the deadline.</p>}
+      {(task.repeat || task.reminder !== 'none') && (
+        <p className="cap d-meta">
+          {task.repeat ? 'Repeating starts working in version 0.3. ' : ''}
+          {task.reminder !== 'none' ? 'Reminder alerts arrive in version 0.5.' : ''}
+        </p>
+      )}
+
+      <section className="d-section" aria-labelledby="d-steps">
+        <h3 className="h2" id="d-steps">
+          Steps{' '}
+          {steps.total > 0 && (
+            <span className="cap num" style={{ fontWeight: 400 }}>
+              {steps.done}/{steps.total}, {steps.percent}%
+            </span>
+          )}
+        </h3>
+        {steps.total > 0 && (
+          <div className="bar" role="progressbar" aria-label="Steps done" aria-valuemin={0} aria-valuemax={steps.total} aria-valuenow={steps.done}>
+            {task.steps.map((s) => (
+              <i key={s.id} className={s.done ? 'on' : undefined} />
+            ))}
+          </div>
+        )}
+        {task.steps.map((s, i) => (
+          <StepRow key={s.id} task={task} index={i} colour={kind?.colour ?? 'text3'} />
+        ))}
+        <div className="add-row">
+          <Add16Regular style={{ width: 'var(--tick-box)' }} />
+          <label className="sr-only" htmlFor="d-newstep">
+            Add a step
+          </label>
+          <input
+            id="d-newstep"
+            ref={stepInput}
+            className="inline-input"
+            type="text"
+            placeholder="Add a step"
+            maxLength={500}
+            value={stepDraft}
+            onChange={(e) => setStepDraft(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), submitStep())}
+            onBlur={submitStep}
+          />
+        </div>
+      </section>
+
+      <section className="d-section" aria-labelledby="d-notes-h">
+        <h3 className="h2" id="d-notes-h">
+          <label htmlFor="d-notes">Notes</label>
+        </h3>
+        <textarea id="d-notes" className="notes" maxLength={20000} placeholder="Anything worth keeping, links included" {...notes} />
+        {findLinks(task.notes).length > 0 && (
+          <div className="links">
+            {findLinks(task.notes).map((href) => (
+              <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+                {href}
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className="d-actions">
+        <Button onClick={() => void moveToBacklog(task, !task.backlog)}>{task.backlog ? 'Move to the plan' : 'Move to backlog'}</Button>
+        <Button
+          onClick={() => {
+            closeTask();
+            void deleteTask(task);
+          }}
+        >
+          <Delete16Regular /> Delete
+        </Button>
+      </div>
+      <p className="cap d-meta">
+        Added {new Date(task.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+        {task.done && task.doneAt ? `, finished ${dayLabel(toYmdLocal(task.doneAt), today).toLowerCase()}` : ''}
+      </p>
+    </div>
+  );
+}
+
+function toYmdLocal(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function DateRow({ id, label, value, today, onChange }: { id: string; label: string; value: string | null; today: string; onChange: (v: string | null) => void }) {
+  return (
+    <div className="drow">
+      <label htmlFor={id}>
+        {label}
+        {value && <span className="cap" style={{ marginLeft: 8 }}>{dayLabel(value, today)}</span>}
+      </label>
+      <input id={id} type="date" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)} />
+      {value && (
+        <IconButton label={`Clear the ${label.toLowerCase()}`} onClick={() => onChange(null)}>
+          <Dismiss16Regular />
+        </IconButton>
+      )}
+    </div>
+  );
+}
+
+function StepRow({ task, index, colour }: { task: Task; index: number; colour: string }) {
+  const step = task.steps[index]!;
+  const title = useDraft(step.title, (v) => (v.trim() ? void renameStep(task, step.id, v.trim()) : void deleteStep(task, step.id)));
+  return (
+    <div className={step.done ? 'step done' : 'step'}>
+      <Tick token={colour} checked={step.done} label={step.done ? `Mark step “${step.title}” not done` : `Finish step “${step.title}”`} onChange={() => void toggleStep(task, step.id)} />
+      <input type="text" aria-label={`Step ${index + 1}`} maxLength={500} {...title} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <span className="tools">
+        <IconButton label="Move step up" disabled={index === 0} onClick={() => void moveStep(task, step.id, -1)}>
+          <ArrowUp16Regular />
+        </IconButton>
+        <IconButton label="Move step down" disabled={index === task.steps.length - 1} onClick={() => void moveStep(task, step.id, 1)}>
+          <ArrowDown16Regular />
+        </IconButton>
+        <IconButton label="Delete step" onClick={() => void deleteStep(task, step.id)}>
+          <Delete16Regular />
+        </IconButton>
+      </span>
+    </div>
+  );
+}

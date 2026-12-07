@@ -1,19 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PanelLeftContract20Regular, PanelLeftExpand20Regular } from '@fluentui/react-icons';
-import { STARTING_KINDS, STARTING_LISTS } from '@kudo/shared';
 import { Fold, IconButton, KindRing, Wordmark } from '../components';
+import { QuickAdd } from '../components/QuickAdd';
+import { SyncMark } from '../components/SyncMark';
+import type { Kind, List, Task } from '../data/hooks';
 import { linkProps } from '../lib/router';
 import { setThemePref, useTheme } from '../lib/theme';
 import type { Page } from '../screens/pages';
-import { AddBox } from './AddBox';
-
-const NAV = [
-  { path: '/', label: 'Plan' },
-  { path: '/suggested', label: 'Suggested' },
-  { path: '/backlog', label: 'Backlog' },
-  { path: '/insights', label: 'Insights' },
-  { path: '/connections', label: 'Connections' },
-];
 
 const SIDE_KEY = 'kudo.sidebar';
 
@@ -34,7 +27,7 @@ function writeSide(open: boolean): void {
   }
 }
 
-function NavLink({ path, current, quiet, children }: { path: string; current: string; quiet?: boolean; children: React.ReactNode }) {
+function NavLink({ path, current, quiet, children }: { path: string; current: string; quiet?: boolean; children: ReactNode }) {
   return (
     <a className={quiet ? 'nav quiet' : 'nav'} aria-current={path === current ? 'page' : undefined} {...linkProps(path)}>
       {children}
@@ -42,9 +35,20 @@ function NavLink({ path, current, quiet, children }: { path: string; current: st
   );
 }
 
-export function PcShell({ page, path, showAdd }: { page: Page; path: string; showAdd: boolean }) {
+interface Props {
+  page: Page;
+  path: string;
+  tasks: readonly Task[];
+  kinds: readonly Kind[];
+  lists: readonly List[];
+  today: string;
+}
+
+export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
   const { theme } = useTheme();
   const [sideOpen, setSideOpen] = useState(readSide);
+  const open = tasks.filter((t) => !t.done);
+  const count = (pred: (t: Task) => boolean) => open.filter(pred).length || '';
 
   function toggleSide() {
     const next = !sideOpen;
@@ -52,30 +56,44 @@ export function PcShell({ page, path, showAdd }: { page: Page; path: string; sho
     writeSide(next);
   }
 
+  const nav = [
+    { path: '/', label: 'Plan', n: count((t) => !t.backlog && t.day !== null && t.day <= today) },
+    { path: '/suggested', label: 'Suggested', n: '' },
+    { path: '/backlog', label: 'Backlog', n: count((t) => t.backlog) },
+    { path: '/insights', label: 'Insights', n: '' },
+    { path: '/connections', label: 'Connections', n: '' },
+  ];
+
   return (
     <div className="pc">
       <aside className={sideOpen ? 'side' : 'side hidden'} id="sidebar">
         <Wordmark />
         <nav aria-label="Main">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <NavLink key={n.path} path={n.path} current={path}>
               <span className="label">{n.label}</span>
+              <span className="cap num">{n.n}</span>
             </NavLink>
           ))}
           <Fold title="Kinds" headClassName="side-section">
-            {STARTING_KINDS.map((k) => (
+            {kinds.map((k) => (
               <NavLink key={k.id} path={`/kinds/${k.id}`} current={path}>
-                <KindRing token={k.token} />
+                <KindRing token={k.colour} />
                 <span className="label">{k.name}</span>
+                <span className="cap num">{count((t) => t.kindId === k.id)}</span>
               </NavLink>
             ))}
           </Fold>
           <Fold title="Lists" headClassName="side-section">
-            {STARTING_LISTS.map((l) => (
+            {lists.map((l) => (
               <NavLink key={l.id} path={`/lists/${l.id}`} current={path}>
                 <span className="label">{l.name}</span>
+                <span className="cap num">{count((t) => t.listId === l.id)}</span>
               </NavLink>
             ))}
+            <NavLink path="/lists" current={path} quiet>
+              <span className="label">Edit kinds and lists</span>
+            </NavLink>
           </Fold>
         </nav>
         <div className="side-spacer" />
@@ -85,6 +103,7 @@ export function PcShell({ page, path, showAdd }: { page: Page; path: string; sho
         <button type="button" className="nav quiet" onClick={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}>
           <span className="label">{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
         </button>
+        <SyncMark />
       </aside>
 
       <main className="main">
@@ -105,9 +124,9 @@ export function PcShell({ page, path, showAdd }: { page: Page; path: string; sho
             </div>
           </header>
           <div className="page-body">
-            {showAdd && (
-              <div style={{ marginBottom: 40 }}>
-                <AddBox />
+            {page.add && (
+              <div style={{ marginBottom: 32 }}>
+                <QuickAdd kinds={kinds} lists={lists} today={today} defaults={page.add.defaults} placeholder={page.add.placeholder} />
               </div>
             )}
             {page.body}

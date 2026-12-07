@@ -15,9 +15,13 @@ import {
   TaskRow,
 } from '../components';
 import { Add20Regular, Settings20Regular } from '@fluentui/react-icons';
-import { STARTING_KINDS } from '@kudo/shared';
+const KINDS = [
+  { id: 'people', name: 'People', token: 'people' },
+  { id: 'work', name: 'Work', token: 'work' },
+  { id: 'errands', name: 'Errands', token: 'errands' },
+];
 
-const COLOURS = ['bg', 'side', 'surface', 'surface2', 'line', 'line2', 'text3', 'text2', 'text', 'accent', 'soft', 'people', 'work', 'errands', 'now'];
+const COLOURS = ['bg', 'side', 'surface', 'surface2', 'line', 'line2', 'text3', 'text2', 'text', 'accent', 'soft', 'now', 'people', 'work', 'errands', 'slate', 'teal', 'gold'];
 const TYPE = [
   { size: 28, weight: 600, sample: 'Page title' },
   { size: 20, weight: 600, sample: 'Section figure' },
@@ -137,7 +141,7 @@ export function Components() {
           <StepBlocks done={doneCount} total={SAMPLE.length} />
         </div>
         <div className="sheet-stack" style={{ marginTop: 12 }}>
-          {STARTING_KINDS.map((k) => (
+          {KINDS.map((k) => (
             <span key={k.id} className="sheet-stack" style={{ gap: 8 }}>
               <KindRing token={k.token} />
               {k.name}

@@ -2,6 +2,19 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.2 Tasks
+
+- Tasks are kept on the device first, so adding and ticking are instant, and they sync with the server and the other device. When two devices change the same task, each field keeps its latest change, so a rename on the PC and a tick on the phone both survive.
+- Smart quick add reads any date ("fri", "next fri", "15 jan", "in 3 days"), a time ("3pm", "14:30"), a deadline ("by thu"), "tonight", a repeat ("every month") and a list ("#groceries"). It shows how it read the line, and each part can be dropped with a tap. Pasting several lines adds one task per line.
+- When quick add cannot tell the kind, a one-tap question files the task.
+- The plan screen shows today, this evening and the coming days on top, and tasks not yet planned grouped by kind below, each with "Pick day".
+- Task details open as a drawer on the PC and a full screen on the phone: kind, list, day, time, deadline (with a warning when the day is after it), repeat, reminder, steps, notes with links, Move to backlog and Delete.
+- Steps show "2/5", a percentage and one block per step. Ticking the last step finishes the task. Steps can be renamed, reordered and deleted.
+- Kinds can be added, renamed, recoloured and deleted; lists can be added, renamed and deleted.
+- The backlog opens, takes new tasks and lists them by kind.
+- A ticked task stays struck through for a moment, then slides out. Every change offers Undo.
+- Repeating tasks and reminder alerts are stored but start working in 0.3 and 0.5.
+
 ## 0.1 Foundation
 
 - Sign in with one password. Each device stays signed in, and the session extends itself while the device is used. Wrong passwords are slowed down after five tries.
