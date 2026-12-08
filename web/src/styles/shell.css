@@ -344,3 +344,13 @@
   display: flex;
   gap: 4px;
 }
+.section-note.error {
+  color: var(--now);
+}
+.row-note {
+  display: block;
+  padding-bottom: 6px;
+}
+.section .row:has(.row-note) {
+  padding-top: 6px;
+}

@@ -5,10 +5,11 @@ import { useInstall } from '../lib/install';
 import { linkProps } from '../lib/router';
 import { setContrast, setThemePref, useTheme, type ThemePref } from '../lib/theme';
 import { useIsPhone } from '../lib/useIsPhone';
-import { setPlanStart, setPlanLength } from '../data/actions';
-import { usePlan } from '../data/hooks';
+import { setPlanStart, setPlanLength, setPrefs } from '../data/actions';
+import { usePlan, usePrefs } from '../data/hooks';
+import { usePush, type PushState } from '../lib/push';
 import { useToday } from '../lib/today';
-import { PLAN_LENGTHS, dayLabel, planEnd } from '@kudo/shared';
+import { DEADLINE_WARNING_AT, PLAN_LENGTHS, dayLabel, isHm, planEnd } from '@kudo/shared';
 
 const THEMES: readonly { value: ThemePref; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -85,6 +86,8 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
           </div>
         </div>
       </section>
+
+      <Reminders />
 
       {!isPhone && (
         <section className="section" aria-labelledby="set-keys">
@@ -188,5 +191,90 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
         </div>
       </section>
     </div>
+  );
+}
+
+const DEVICE_NOTE: Partial<Record<PushState, string>> = {
+  blocked: 'Notifications are blocked for KuDo in this browser. Allow them in the site settings (the icon beside the address), then come back here.',
+  unsupported: 'This browser can’t show notifications. Chrome, Edge and Firefox can.',
+  'needs-install': 'On an iPhone, add KuDo to the home screen first (Share, then “Add to Home Screen”), then open it from there.',
+};
+
+/** Which reminders are sent, and whether this device gets them. */
+function Reminders() {
+  const prefs = usePrefs();
+  const push = usePush();
+  const time = (field: 'morningAt' | 'eveningAt', label: string) => (
+    <input
+      type="time"
+      aria-label={label}
+      value={prefs[field]}
+      onChange={(e) => isHm(e.target.value) && void setPrefs({ [field]: e.target.value })}
+    />
+  );
+  return (
+    <section className="section" aria-labelledby="set-reminders">
+      <h2 className="h2" id="set-reminders">
+        Reminders
+      </h2>
+      <div className="rows">
+        <div className="row">
+          <span className="grow">On this device</span>
+          {push.state === 'on' && (
+            <>
+              <Button onClick={() => void push.test()}>Send a test</Button>
+              <Button onClick={() => void push.turnOff()}>Turn off</Button>
+            </>
+          )}
+          {push.state === 'off' && (
+            <Button variant="primary" onClick={() => void push.turnOn()}>
+              Turn on
+            </Button>
+          )}
+          {push.state === 'working' && <span className="value">Checking…</span>}
+          {push.state === 'blocked' && <span className="value">Blocked</span>}
+          {(push.state === 'unsupported' || push.state === 'needs-install') && <span className="value">Not available</span>}
+        </div>
+        <div className="row">
+          <span className="grow">
+            Task reminders
+            <span className="cap row-note">For tasks with a reminder set in their details</span>
+          </span>
+          <Switch label="Task reminders" checked={prefs.taskAlerts} onChange={(on) => void setPrefs({ taskAlerts: on })} />
+        </div>
+        <div className="row">
+          <span className="grow">
+            Morning summary
+            <span className="cap row-note">What’s on today, what’s late, and where the plan stands</span>
+          </span>
+          {prefs.morning && time('morningAt', 'Morning summary time')}
+          <Switch label="Morning summary" checked={prefs.morning} onChange={(on) => void setPrefs({ morning: on })} />
+        </div>
+        <div className="row">
+          <span className="grow">
+            Evening nudge
+            <span className="cap row-note">A look at tomorrow</span>
+          </span>
+          {prefs.evening && time('eveningAt', 'Evening nudge time')}
+          <Switch label="Evening nudge" checked={prefs.evening} onChange={(on) => void setPrefs({ evening: on })} />
+        </div>
+        <div className="row">
+          <span className="grow">
+            Deadline warnings
+            <span className="cap row-note">The day before a deadline, at {DEADLINE_WARNING_AT}</span>
+          </span>
+          <Switch label="Deadline warnings" checked={prefs.deadlines} onChange={(on) => void setPrefs({ deadlines: on })} />
+        </div>
+      </div>
+      {DEVICE_NOTE[push.state] && <p className="cap section-note">{DEVICE_NOTE[push.state]}</p>}
+      {push.error && (
+        <p className="cap section-note error" role="alert">
+          {push.error}
+        </p>
+      )}
+      <p className="cap section-note">
+        Reminders go to every device where they are turned on. Times are in {prefs.timeZone.replace(/_/g, ' ')} time.
+      </p>
+    </section>
   );
 }

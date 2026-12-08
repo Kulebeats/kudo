@@ -46,3 +46,30 @@ export const records = pgTable(
   },
   (t) => [index('records_rev_idx').on(t.rev)],
 );
+
+/** Small server-held values, such as the key pair that signs push notifications. */
+export const serverValues = pgTable('server_values', {
+  name: text('name').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** One row per device that has turned notifications on. The endpoint is the push service's address for it. */
+export const pushDevices = pgTable('push_devices', {
+  endpoint: text('endpoint').primaryKey(),
+  p256dh: text('p256dh').notNull(),
+  auth: text('auth').notNull(),
+  userAgent: text('user_agent'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
+});
+
+/** Every alert sent, by key, so none goes out twice. Old rows are cleared after a month. */
+export const pushSent = pgTable(
+  'push_sent',
+  {
+    key: text('key').primaryKey(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('push_sent_sent_at_idx').on(t.sentAt)],
+);

@@ -40,4 +40,8 @@ export const api = {
   me: () => call<Me>('GET', '/me'),
   login: (password: string) => call<Me>('POST', '/login', { password }),
   logout: () => call<void>('POST', '/logout'),
+  pushKey: () => call<{ publicKey: string }>('GET', '/push/key'),
+  addPushDevice: (subscription: PushSubscriptionJSON) => call<void>('POST', '/push/devices', subscription),
+  removePushDevice: (endpoint: string) => call<void>('POST', '/push/devices/remove', { endpoint }),
+  testPush: (endpoint: string) => call<{ sent: number }>('POST', '/push/test', { endpoint }),
 };

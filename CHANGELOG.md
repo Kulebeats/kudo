@@ -2,6 +2,16 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.6 Reminders
+
+- Notifications on the phone and the PC, even with KuDo closed. Turn them on per device in Settings, Reminders, and send yourself a test.
+- A task's own reminder (at the time, 10 minutes before, an hour before, or the day before) now goes off. A task with no time is reminded at 09:00, or 18:00 for the evening. Its details say when.
+- Morning summary (07:45 to start with): what's planned today, what's left from earlier days, deadlines today, and the day of the plan.
+- Evening nudge (19:00 to start with): what's planned tomorrow and how many tasks still have no day.
+- Deadline warning at 09:00 the day before a deadline.
+- Each one has its own switch, and the two daily ones have a time. Settings sync, so the server sends by them; times are in the device's time zone.
+- Tapping a notification opens KuDo at that task.
+
 ## 0.5 Plan views
 
 - The Plan screen has a view switch. On the PC: List (as before), Week (one week of the plan as columns, with previous and next week) and Calendar (the whole plan, a row per week). On the phone: Day (as before) and Calendar (the plan's days in a grid with a ring per open task; tap a day to list it below).

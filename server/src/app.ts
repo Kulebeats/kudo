@@ -9,6 +9,7 @@ import { FailureLimiter } from './auth/rateLimit.js';
 import { createSession, deleteSession, findSession, type SessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendToDevices, webPushSender, type Sender } from './push.js';
 import { BadSync, readSyncRequest, sync } from './sync.js';
 
 const COOKIE = 'kudo_session';
@@ -32,7 +33,8 @@ function fail(res: Response, status: number, error: string): void {
   res.status(status).json({ error } satisfies ApiError);
 }
 
-export function createApp(config: Config, db: Db) {
+export function createApp(config: Config, db: Db, options: { sender?: Sender } = {}) {
+  const sender = options.sender ?? webPushSender;
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -162,6 +164,44 @@ export function createApp(config: Config, db: Db) {
       throw err;
     }
     res.json(await sync(db, request.since, request.ops));
+  });
+
+  // Notifications. The public key lets a device sign up; the server keeps the private one.
+  api.get('/push/key', requireSession, async (_req, res) => {
+    res.json({ publicKey: (await pushKeys(db)).publicKey });
+  });
+
+  api.post('/push/devices', requireSession, async (req, res) => {
+    let device;
+    try {
+      device = readSubscription(req.body);
+    } catch (err) {
+      if (err instanceof BadSubscription) return fail(res, 400, err.message);
+      throw err;
+    }
+    await saveDevice(db, device, req.headers['user-agent']);
+    await rememberSubject(db, req.headers.origin);
+    res.status(204).end();
+  });
+
+  api.post('/push/devices/remove', requireSession, async (req, res) => {
+    const endpoint: unknown = (req.body as { endpoint?: unknown } | undefined)?.endpoint;
+    if (typeof endpoint !== 'string' || endpoint.length > 2000) return fail(res, 400, 'Say which device.');
+    await removeDevice(db, endpoint);
+    res.status(204).end();
+  });
+
+  api.post('/push/test', requireSession, async (req, res) => {
+    const endpoint: unknown = (req.body as { endpoint?: unknown } | undefined)?.endpoint;
+    if (typeof endpoint !== 'string' || endpoint.length > 2000) return fail(res, 400, 'Say which device.');
+    const sent = await sendToDevices(
+      db,
+      { title: 'Notifications are on', body: 'Reminders from KuDo will look like this.', url: '/settings', tag: 'test' },
+      sender,
+      [endpoint],
+    );
+    if (!sent) return fail(res, 404, 'This device is not signed up for notifications. Turn them on again.');
+    res.json({ sent });
   });
 
   api.use((_req, res) => fail(res, 404, 'Not found.'));

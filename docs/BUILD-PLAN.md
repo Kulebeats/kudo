@@ -149,6 +149,7 @@ Added on 8 December 2026 at Kule's request, ahead of reminders. The PC Plan scre
 - Push notifications on phone and PC.
 - The alert at a task's time, the morning summary before 8:00 Lusaka time, the evening nudge and the deadline warning (11).
 - A switch for each in Settings.
+- Built 8 December 2026: the server checks every minute and keeps a record of what it sent, so nothing goes twice. The signing keys are made on first start and kept in the database; no new settings are needed on the server.
 
 Done when: an alert set for a given minute arrives on the locked phone and on the PC with KuDo closed.
 

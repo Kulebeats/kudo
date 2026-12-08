@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
-import { PLAN_ID, defaultPlan, taskDefaults, type KindData, type ListData, type PlanData, type StoredRecord, type TaskData } from '@kudo/shared';
+import { DEFAULTS, PLAN_ID, PREFS_ID, defaultPlan, taskDefaults, type KindData, type ListData, type PlanData, type PrefsData, type StoredRecord, type TaskData } from '@kudo/shared';
 import { db, subscribeSync, syncStatus } from './store';
 
 export interface Kind extends KindData {
@@ -53,6 +53,15 @@ export function usePlan(today: string): PlanData {
     return r && r.type === 'plan' && !(r.data as PlanData).deleted ? (r.data as PlanData) : null;
   });
   return saved ?? defaultPlan(today);
+}
+
+/** Reminder settings, shared by every device, with the starting values for any not yet saved. */
+export function usePrefs(): PrefsData {
+  const saved = useLiveQuery(async () => {
+    const r = await db.records.get(PREFS_ID);
+    return r && r.type === 'prefs' ? (r.data as Partial<PrefsData>) : null;
+  });
+  return { ...DEFAULTS.prefs(0), ...(saved ?? {}) };
 }
 
 /** One task by id: `undefined` while loading, `null` when it does not exist (or was deleted). */
