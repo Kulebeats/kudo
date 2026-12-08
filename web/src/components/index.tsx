@@ -234,7 +234,15 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
  * A drawer on the right edge (task details on PC) or a sheet from the bottom (pickers on the phone).
  * Both are native dialogs, so Escape closes them and focus stays inside while they are open.
  */
-export function Panel(props: { kind: 'drawer' | 'sheet'; title: string; open: boolean; onClose: () => void; children: ReactNode }) {
+export function Panel(props: {
+  kind: 'drawer' | 'sheet' | 'screen';
+  title: string;
+  open: boolean;
+  onClose: () => void;
+  /** The title is for screen readers only; the panel shows its own heading. */
+  hideTitle?: boolean;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const { open } = props;
   useEffect(() => {
@@ -257,7 +265,8 @@ export function Panel(props: { kind: 'drawer' | 'sheet'; title: string; open: bo
       {open && (
         <>
           <div className="panel-head">
-            <h2>{props.title}</h2>
+            <h2 className={props.hideTitle ? 'sr-only' : undefined}>{props.title}</h2>
+            {props.hideTitle && <span />}
             <IconButton label="Close" onClick={props.onClose}>
               <Dismiss20Regular />
             </IconButton>

@@ -1,9 +1,7 @@
-import { STARTING_KINDS, STARTING_LISTS } from '@kudo/shared';
-
 export type Route =
   | { screen: 'plan' | 'suggested' | 'backlog' | 'insights' | 'connections' | 'lists' | 'settings' | 'components' }
-  | { screen: 'kind'; id: string; name: string; token: string }
-  | { screen: 'list'; id: string; name: string }
+  | { screen: 'kind'; id: string }
+  | { screen: 'list'; id: string }
   | { screen: 'missing' };
 
 const SIMPLE: Record<string, Route> = {
@@ -22,13 +20,9 @@ export function matchRoute(pathname: string): Route {
   const simple = SIMPLE[path];
   if (simple) return simple;
   const [, group, id, extra] = path.split('/');
-  if (extra === undefined && group === 'kinds') {
-    const kind = STARTING_KINDS.find((k) => k.id === id);
-    if (kind) return { screen: 'kind', ...kind };
-  }
-  if (extra === undefined && group === 'lists') {
-    const list = STARTING_LISTS.find((l) => l.id === id);
-    if (list) return { screen: 'list', ...list };
+  if (extra === undefined && id && /^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+    if (group === 'kinds') return { screen: 'kind', id };
+    if (group === 'lists') return { screen: 'list', id };
   }
   return { screen: 'missing' };
 }

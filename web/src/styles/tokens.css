@@ -68,6 +68,9 @@
   --work: #9a4a12;
   --errands: #26734f;
   --now: #b93a0a;
+  --slate: #4f5b6e;
+  --teal: #0f6e78;
+  --gold: #8a6a00;
   --scrim: rgb(12 14 17 / 0.4);
 }
 
@@ -89,6 +92,9 @@
   --work: #e7a06e;
   --errands: #74c7a0;
   --now: #ff9166;
+  --slate: #a9b4c6;
+  --teal: #6fcdd6;
+  --gold: #e3c45a;
   --scrim: rgb(0 0 0 / 0.6);
 }
 

@@ -13,7 +13,7 @@ export default defineConfig({
         },
       },
       {
-        test: { name: 'web', include: ['web/src/**/*.test.ts'], environment: 'node' },
+        test: { name: 'web', include: ['web/src/**/*.test.ts', 'shared/src/**/*.test.ts'], environment: 'node' },
       },
     ],
   },

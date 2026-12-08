@@ -1,0 +1,201 @@
+import { isHm, isYmd } from './dates.js';
+
+// Everything KuDo stores is a record: a kind, a list or a task. Each field syncs on its own,
+// and the latest change to a field wins. Deleting sets `deleted`, so the deletion syncs too.
+
+export type RecordType = 'kind' | 'list' | 'task';
+
+/** Colours a kind can take. Each is a CSS token with a light and a dark value. */
+export const KIND_COLOURS = ['people', 'work', 'errands', 'slate', 'teal', 'gold'] as const;
+export type KindColour = (typeof KIND_COLOURS)[number];
+
+export interface KindData {
+  name: string;
+  colour: KindColour;
+  order: number;
+  deleted: boolean;
+}
+
+export interface ListData {
+  name: string;
+  order: number;
+  deleted: boolean;
+}
+
+export interface Step {
+  id: string;
+  title: string;
+  done: boolean;
+}
+
+export const REPEATS = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'] as const;
+export type Repeat = (typeof REPEATS)[number];
+
+export const REMINDERS = ['none', 'at-time', '10-min', '1-hour', 'day-before'] as const;
+export type Reminder = (typeof REMINDERS)[number];
+
+export interface TaskData {
+  title: string;
+  kindId: string | null;
+  listId: string | null;
+  /** The day Kule plans to do it. */
+  day: string | null;
+  time: string | null;
+  /** The day it must be done by. Separate from the planned day. */
+  deadline: string | null;
+  evening: boolean;
+  repeat: Repeat | null;
+  reminder: Reminder;
+  notes: string;
+  steps: Step[];
+  done: boolean;
+  doneAt: number | null;
+  backlog: boolean;
+  order: number;
+  createdAt: number;
+  deleted: boolean;
+}
+
+export interface DataOf {
+  kind: KindData;
+  list: ListData;
+  task: TaskData;
+}
+
+export type AnyData = KindData | ListData | TaskData;
+
+export interface StoredRecord<T extends RecordType = RecordType> {
+  id: string;
+  type: T;
+  data: DataOf[T];
+  /** Server sequence number of the last change. 0 when not yet on the server. */
+  rev: number;
+}
+
+export function taskDefaults(now: number): TaskData {
+  return {
+    title: '',
+    kindId: null,
+    listId: null,
+    day: null,
+    time: null,
+    deadline: null,
+    evening: false,
+    repeat: null,
+    reminder: 'none',
+    notes: '',
+    steps: [],
+    done: false,
+    doneAt: null,
+    backlog: false,
+    order: now,
+    createdAt: now,
+    deleted: false,
+  };
+}
+
+export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
+  kind: () => ({ name: '', colour: 'slate', order: 0, deleted: false }),
+  list: () => ({ name: '', order: 0, deleted: false }),
+  task: taskDefaults,
+};
+
+const text = (max: number) => (v: unknown) => typeof v === 'string' && v.length <= max;
+const nonEmpty = (max: number) => (v: unknown) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
+const bool = (v: unknown) => typeof v === 'boolean';
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+const nullable = (f: (v: unknown) => boolean) => (v: unknown) => v === null || f(v);
+const id = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
+
+function isSteps(v: unknown): boolean {
+  if (!Array.isArray(v) || v.length > 100) return false;
+  return v.every(
+    (s) =>
+      s !== null &&
+      typeof s === 'object' &&
+      id((s as Step).id) &&
+      text(500)((s as Step).title) &&
+      bool((s as Step).done) &&
+      Object.keys(s).length === 3,
+  );
+}
+
+const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boolean } } = {
+  kind: { name: nonEmpty(60), colour: oneOf(KIND_COLOURS), order: num, deleted: bool },
+  list: { name: nonEmpty(60), order: num, deleted: bool },
+  task: {
+    title: nonEmpty(500),
+    kindId: nullable(id),
+    listId: nullable(id),
+    day: nullable(isYmd),
+    time: nullable(isHm),
+    deadline: nullable(isYmd),
+    evening: bool,
+    repeat: nullable(oneOf(REPEATS)),
+    reminder: oneOf(REMINDERS),
+    notes: text(20_000),
+    steps: isSteps,
+    done: bool,
+    doneAt: nullable(num),
+    backlog: bool,
+    order: num,
+    createdAt: num,
+    deleted: bool,
+  },
+};
+
+export function isRecordType(v: unknown): v is RecordType {
+  return v === 'kind' || v === 'list' || v === 'task';
+}
+
+export function isRecordId(v: unknown): v is string {
+  return id(v);
+}
+
+/** Says why a set of field changes is not allowed, or nothing when it is. */
+export function checkFields(type: RecordType, fields: Record<string, unknown>): string | undefined {
+  const rules = FIELDS[type] as Record<string, (v: unknown) => boolean>;
+  const keys = Object.keys(fields);
+  if (keys.length === 0) return 'No fields';
+  for (const key of keys) {
+    const rule = rules[key];
+    if (!rule) return `Unknown field ${type}.${key}`;
+    if (!rule(fields[key])) return `Bad value for ${type}.${key}`;
+  }
+  return undefined;
+}
+
+// ---- Sync ----
+
+/** One change made on a device: some fields of one record, at one moment (milliseconds). */
+export interface SyncOp {
+  id: string;
+  type: RecordType;
+  fields: Record<string, unknown>;
+  at: number;
+}
+
+export interface SyncRequest {
+  /** The highest rev this device has seen. */
+  since: number;
+  ops: SyncOp[];
+}
+
+export interface SyncResponse {
+  records: StoredRecord[];
+  /** The rev to send as `since` next time. */
+  rev: number;
+  /** More changes are waiting; ask again straight away. */
+  more: boolean;
+}
+
+export const MAX_OPS_PER_SYNC = 500;
+export const MAX_RECORDS_PER_SYNC = 1000;
+
+// ---- Steps ----
+
+export function stepProgress(steps: readonly Step[]): { done: number; total: number; percent: number } {
+  const done = steps.filter((s) => s.done).length;
+  return { done, total: steps.length, percent: steps.length ? Math.round((done / steps.length) * 100) : 0 };
+}

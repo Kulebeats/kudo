@@ -2,7 +2,7 @@
 
 Kule's to-do app for phone and PC, replacing Microsoft To Do. An installable web app (PWA) with its own server.
 
-Current version: **0.1** (foundation: sign-in, the empty app shell on phone and PC, light and dark, installable). See [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.2** (tasks: smart quick add, steps, notes, kinds, lists, backlog, and sync between phone and PC). See [CHANGELOG.md](CHANGELOG.md).
 
 - What KuDo is and does: [docs/SPEC.md](docs/SPEC.md)
 - How it gets built, version by version: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
@@ -51,9 +51,9 @@ Unit tests use `TEST_DATABASE_URL` (default `postgres://kudo:kudo-local-only@loc
 ## Layout
 
 ```
-shared/   types and constants used by both sides
-server/   Express API, PostgreSQL through Drizzle, sign-in; serves the built web app
-web/      React app: tokens, the shared component set, phone and PC shells
+shared/   the data model, field rules and quick-add parser, used by both sides
+server/   Express API, sign-in, sync (PostgreSQL through Drizzle); serves the built web app
+web/      React app: device-first store (IndexedDB), tokens, components, phone and PC shells
 e2e/      Playwright tests
 deploy/   example reverse-proxy site
 ```

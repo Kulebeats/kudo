@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import {
+  Add20Regular,
   Archive24Regular,
   CalendarLtr24Regular,
   ChevronLeft20Regular,
@@ -6,9 +8,11 @@ import {
   Settings20Regular,
   TextBulletList24Regular,
 } from '@fluentui/react-icons';
+import { Panel } from '../components';
+import { QuickAdd } from '../components/QuickAdd';
+import type { Kind, List } from '../data/hooks';
 import { linkProps } from '../lib/router';
 import type { Page } from '../screens/pages';
-import { AddBox } from './AddBox';
 
 const TABS = [
   { path: '/', label: 'Plan', icon: <CalendarLtr24Regular />, also: [] as string[] },
@@ -17,7 +21,16 @@ const TABS = [
   { path: '/insights', label: 'Insights', icon: <DataBarVertical24Regular />, also: [] },
 ];
 
-export function PhoneShell({ page, path }: { page: Page; path: string }) {
+interface Props {
+  page: Page;
+  path: string;
+  kinds: readonly Kind[];
+  lists: readonly List[];
+  today: string;
+}
+
+export function PhoneShell({ page, path, kinds, lists, today }: Props) {
+  const [adding, setAdding] = useState(false);
   return (
     <div className="phone">
       <div className="phone-scroll" key={path}>
@@ -41,9 +54,12 @@ export function PhoneShell({ page, path }: { page: Page; path: string }) {
       </div>
 
       <div className="bottom">
-        {!page.back && (
+        {page.add && (
           <div className="bottom-add">
-            <AddBox />
+            <button type="button" className="add-box" onClick={() => setAdding(true)}>
+              <Add20Regular />
+              <span className="grow">{page.add.placeholder ?? 'Add a task'}</span>
+            </button>
           </div>
         )}
         <nav className="tabs" aria-label="Main">
@@ -58,6 +74,20 @@ export function PhoneShell({ page, path }: { page: Page; path: string }) {
           })}
         </nav>
       </div>
+
+      {page.add && (
+        <Panel kind="sheet" title={page.add.placeholder ?? 'Add a task'} open={adding} onClose={() => setAdding(false)}>
+          <QuickAdd
+            kinds={kinds}
+            lists={lists}
+            today={today}
+            defaults={page.add.defaults}
+            placeholder="call bank fri 3pm, milk #groceries"
+            autoFocus
+            onAdded={() => setAdding(false)}
+          />
+        </Panel>
+      )}
     </div>
   );
 }

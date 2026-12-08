@@ -9,13 +9,13 @@ describe('matchRoute', () => {
   });
 
   it('finds kinds and lists by id', () => {
-    expect(matchRoute('/kinds/people')).toMatchObject({ screen: 'kind', name: 'People' });
-    expect(matchRoute('/lists/groceries')).toMatchObject({ screen: 'list', name: 'Groceries' });
+    expect(matchRoute('/kinds/people')).toEqual({ screen: 'kind', id: 'people' });
+    expect(matchRoute('/lists/abc123')).toEqual({ screen: 'list', id: 'abc123' });
   });
 
   it('reports anything else as missing', () => {
     expect(matchRoute('/nope')).toEqual({ screen: 'missing' });
-    expect(matchRoute('/kinds/unknown')).toEqual({ screen: 'missing' });
+    expect(matchRoute('/kinds/has space')).toEqual({ screen: 'missing' });
     expect(matchRoute('/lists/projects/extra')).toEqual({ screen: 'missing' });
   });
 });

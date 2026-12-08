@@ -9,6 +9,7 @@ import { FailureLimiter } from './auth/rateLimit.js';
 import { createSession, deleteSession, findSession, type SessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { BadSync, readSyncRequest, sync } from './sync.js';
 
 const COOKIE = 'kudo_session';
 const MINUTE = 60 * 1000;
@@ -61,7 +62,7 @@ export function createApp(config: Config, db: Db) {
   );
 
   const api = express.Router();
-  api.use(express.json({ limit: '100kb' }));
+  api.use(express.json({ limit: '2mb' }));
   api.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
@@ -149,6 +150,18 @@ export function createApp(config: Config, db: Db) {
     if (req.session) await deleteSession(db, req.session.sessionId);
     res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
     res.status(204).end();
+  });
+
+  // Sends this device's changes and returns everyone's changes since it last asked.
+  api.post('/sync', requireSession, async (req, res) => {
+    let request;
+    try {
+      request = readSyncRequest(req.body);
+    } catch (err) {
+      if (err instanceof BadSync) return fail(res, 400, err.message);
+      throw err;
+    }
+    res.json(await sync(db, request.since, request.ops));
   });
 
   api.use((_req, res) => fail(res, 404, 'Not found.'));

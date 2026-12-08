@@ -1,4 +1,5 @@
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { bigint, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /** KuDo has one account. The table exists so the password is stored hashed, not in a settings file. */
 export const users = pgTable('users', {
@@ -24,4 +25,24 @@ export const sessions = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (t) => [index('sessions_expires_at_idx').on(t.expiresAt)],
+);
+
+/**
+ * Every kind, list and task, as one JSON document each. `fieldTimes` holds, per field, when it was last
+ * changed on a device, so two devices changing different fields both keep their change, and for the
+ * same field the later change wins. `rev` rises on every write, so a device asks only for what changed.
+ */
+export const records = pgTable(
+  'records',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+    fieldTimes: jsonb('field_times').$type<Record<string, number>>().notNull(),
+    rev: bigint('rev', { mode: 'number' })
+      .notNull()
+      .default(sql`nextval('records_rev_seq')`),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('records_rev_idx').on(t.rev)],
 );

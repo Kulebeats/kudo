@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
-import { ChevronRight16Regular } from '@fluentui/react-icons';
-import { STARTING_KINDS, STARTING_LISTS } from '@kudo/shared';
-import { EmptyState, KindRing } from '../components';
+import type { TaskData } from '@kudo/shared';
+import { EmptyState } from '../components';
+import { makeLookup } from '../components/tasks';
+import type { Kind, List, Task } from '../data/hooks';
 import { longDay } from '../lib/dates';
 import { linkProps } from '../lib/router';
 import type { Route } from '../lib/routes';
 import { Components } from './Components';
+import { ListsScreen } from './ListsScreen';
 import { Settings } from './Settings';
+import { BacklogScreen, KindScreen, ListScreen, PlanScreen } from './TaskScreens';
 
 export interface Page {
   title: string;
@@ -15,54 +18,66 @@ export interface Page {
   /** Screens reached from another screen get a back button on the phone. */
   back?: string;
   body: ReactNode;
+  /** Screens that take new tasks, and what a task added there starts with. */
+  add?: { defaults: Partial<TaskData>; placeholder?: string };
 }
 
-function ListsIndex() {
-  return (
-    <>
-      <section className="section" aria-labelledby="li-kinds" style={{ marginTop: 0 }}>
-        <h2 className="h2" id="li-kinds">
-          Kinds
-        </h2>
-        <div className="rows">
-          {STARTING_KINDS.map((k) => (
-            <a className="row" key={k.id} {...linkProps(`/kinds/${k.id}`)}>
-              <KindRing token={k.token} />
-              <span className="grow">{k.name}</span>
-              <ChevronRight16Regular className="muted" />
-            </a>
-          ))}
-        </div>
-      </section>
-      <section className="section" aria-labelledby="li-lists">
-        <h2 className="h2" id="li-lists">
-          Lists
-        </h2>
-        <div className="rows">
-          {STARTING_LISTS.map((l) => (
-            <a className="row" key={l.id} {...linkProps(`/lists/${l.id}`)}>
-              <span className="grow">{l.name}</span>
-              <ChevronRight16Regular className="muted" />
-            </a>
-          ))}
-        </div>
-      </section>
-    </>
-  );
+export interface PageData {
+  tasks: readonly Task[];
+  kinds: readonly Kind[];
+  lists: readonly List[];
+  today: string;
+  signOut: () => Promise<void>;
 }
 
-export function pageFor(route: Route, actions: { signOut: () => Promise<void> }): Page {
+function openCount(tasks: readonly Task[], pred: (t: Task) => boolean): number {
+  return tasks.filter((t) => !t.done && pred(t)).length;
+}
+
+export function pageFor(route: Route, d: PageData): Page {
+  const look = makeLookup(d.kinds, d.lists, d.today);
+  const data = { tasks: d.tasks, kinds: d.kinds, lists: d.lists, look };
   switch (route.screen) {
-    case 'plan':
+    case 'plan': {
+      const n = openCount(d.tasks, (t) => !t.backlog && t.day !== null && t.day <= d.today);
       return {
         title: longDay(new Date()),
-        sub: 'No plan yet',
-        body: (
-          <EmptyState title="Today is clear">
-            This is KuDo 0.1, the empty app. Adding tasks arrives in version 0.2 and the 14-day plan in 0.3.
-          </EmptyState>
-        ),
+        sub: n ? `${n} to do today` : 'Nothing left for today',
+        body: <PlanScreen {...data} />,
+        add: { defaults: {} },
       };
+    }
+    case 'backlog':
+      return {
+        title: 'Backlog',
+        sub: `${openCount(d.tasks, (t) => t.backlog)} waiting`,
+        body: <BacklogScreen {...data} />,
+        add: { defaults: { backlog: true }, placeholder: 'Add to the backlog' },
+      };
+    case 'kind': {
+      const kind = d.kinds.find((k) => k.id === route.id);
+      if (!kind) return missing();
+      return {
+        title: kind.name,
+        sub: 'Kind',
+        back: '/lists',
+        body: <KindScreen {...data} kind={kind} />,
+        add: { defaults: { kindId: kind.id }, placeholder: `Add to ${kind.name}` },
+      };
+    }
+    case 'list': {
+      const list = d.lists.find((l) => l.id === route.id);
+      if (!list) return missing();
+      return {
+        title: list.name,
+        sub: 'List',
+        back: '/lists',
+        body: <ListScreen {...data} list={list} />,
+        add: { defaults: { listId: list.id }, placeholder: `Add to ${list.name}` },
+      };
+    }
+    case 'lists':
+      return { title: 'Kinds and lists', body: <ListsScreen kinds={d.kinds} lists={d.lists} tasks={d.tasks} /> };
     case 'suggested':
       return {
         title: 'Suggested',
@@ -73,11 +88,6 @@ export function pageFor(route: Route, actions: { signOut: () => Promise<void> })
           </EmptyState>
         ),
       };
-    case 'backlog':
-      return {
-        title: 'Backlog',
-        body: <EmptyState title="The backlog is empty">Tasks set aside for later will wait here. They arrive in version 0.2.</EmptyState>,
-      };
     case 'insights':
       return {
         title: 'Insights',
@@ -87,41 +97,27 @@ export function pageFor(route: Route, actions: { signOut: () => Promise<void> })
       return {
         title: 'Connections',
         back: '/settings',
-        body: (
-          <EmptyState title="No accounts connected">Outlook and Google calendars connect here from version 0.6. KuDo only reads them.</EmptyState>
-        ),
-      };
-    case 'lists':
-      return { title: 'Lists', body: <ListsIndex /> };
-    case 'kind':
-      return {
-        title: route.name,
-        sub: 'Kind',
-        back: '/lists',
-        body: <EmptyState title={`Nothing in ${route.name}`}>Tasks of this kind will show here from version 0.2.</EmptyState>,
-      };
-    case 'list':
-      return {
-        title: route.name,
-        sub: 'List',
-        back: '/lists',
-        body: <EmptyState title="This list is empty">Lists open, take new items and tick from version 0.2.</EmptyState>,
+        body: <EmptyState title="No accounts connected">Outlook and Google calendars connect here from version 0.6. KuDo only reads them.</EmptyState>,
       };
     case 'settings':
-      return { title: 'Settings', back: '/', body: <Settings onSignOut={actions.signOut} /> };
+      return { title: 'Settings', back: '/', body: <Settings onSignOut={d.signOut} /> };
     case 'components':
       return { title: 'Component sheet', sub: 'Design check', back: '/settings', body: <Components /> };
     case 'missing':
-      return {
-        title: 'Page not found',
-        back: '/',
-        body: (
-          <EmptyState title="There is nothing at this address">
-            <a className="link" {...linkProps('/')}>
-              Go to the plan
-            </a>
-          </EmptyState>
-        ),
-      };
+      return missing();
   }
+}
+
+function missing(): Page {
+  return {
+    title: 'Page not found',
+    back: '/',
+    body: (
+      <EmptyState title="There is nothing at this address">
+        <a className="link" {...linkProps('/')}>
+          Go to the plan
+        </a>
+      </EmptyState>
+    ),
+  };
 }

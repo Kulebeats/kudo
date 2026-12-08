@@ -5,7 +5,7 @@ async function signIn(page: Page) {
   await page.goto('/');
   await page.getByLabel('Password', { exact: true }).fill(E2E_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Today is clear' })).toBeVisible();
+  await expect(page.getByText(/to do today|Nothing left for today/)).toBeVisible();
 }
 
 test('asks for the password and refuses a wrong one', async ({ page }) => {
@@ -25,7 +25,7 @@ test('asks for the password and refuses a wrong one', async ({ page }) => {
 test('stays signed in after a reload and signs out from Settings', async ({ page }) => {
   await signIn(page);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Today is clear' })).toBeVisible();
+  await expect(page.getByText(/to do today|Nothing left for today/)).toBeVisible();
   await page.goto('/settings');
   await expect(page.getByText('App version')).toBeVisible();
   await expect(page.locator('.row', { hasText: 'Server version' })).toContainText(/\d+\.\d+\.\d+/);
@@ -40,18 +40,18 @@ test('shows the PC shell: sidebar, kinds, lists and a sidebar that folds away', 
   await signIn(page);
   const nav = page.getByRole('navigation', { name: 'Main' });
   for (const name of ['Plan', 'Suggested', 'Backlog', 'Insights', 'Connections', 'People', 'Work', 'Errands', 'Projects', 'Groceries']) {
-    await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: new RegExp(`^${name}( \\d+)?$`) })).toBeVisible();
   }
-  await expect(nav.getByRole('link', { name: 'Plan', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: /^Plan/ })).toHaveAttribute('aria-current', 'page');
 
-  await nav.getByRole('link', { name: 'Insights' }).click();
+  await nav.getByRole('link', { name: /^Insights/ }).click();
   await expect(page).toHaveURL(/\/insights$/);
   await expect(page.getByRole('heading', { name: 'Insights', level: 1 })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Today is clear' })).toBeVisible();
+  await expect(page.getByText(/to do today|Nothing left for today/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Kinds' }).click();
-  await expect(nav.getByRole('link', { name: 'People' })).toBeHidden();
+  await expect(nav.getByRole('link', { name: /^People/ })).toBeHidden();
 
   await page.getByRole('button', { name: 'Hide sidebar' }).click();
   await expect(nav).toBeHidden();
@@ -67,11 +67,11 @@ test('shows the phone shell: bottom tabs and no sidebar', async ({ page }, info)
   await expect(tabs.getByRole('link')).toHaveText(['Plan', 'Backlog', 'Lists', 'Insights']);
 
   await tabs.getByRole('link', { name: 'Lists' }).click();
-  await page.getByRole('link', { name: 'Groceries' }).click();
+  await page.getByRole('link', { name: 'Open Groceries' }).click();
   await expect(page.getByRole('heading', { name: 'Groceries', level: 1 })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Lists' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lists', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kinds and lists', level: 1 })).toBeVisible();
 
   await tabs.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('link', { name: 'Settings' }).click();
@@ -134,7 +134,7 @@ test('opens with no connection once it has been loaded', async ({ page, context 
   await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible();
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: 'Today is clear' })).toBeVisible();
+  await expect(page.getByText(/to do today|Nothing left for today/)).toBeVisible();
 });
 
 test('the component sheet opens its drawer and sheet', async ({ page }) => {
