@@ -4,6 +4,8 @@ import { EmptyState, KindRing } from '../components';
 import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
 import { usePlan, type Kind, type List, type Task } from '../data/hooks';
 import { PlanStrip, WrapUp } from '../components/plan';
+import { CalendarView, PhoneCalendar, PlanViewSwitch, usePlanView, WeekView } from '../components/planViews';
+import { useIsPhone } from '../lib/useIsPhone';
 import { linkProps } from '../lib/router';
 
 export interface ScreenData {
@@ -24,8 +26,11 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
   const later = planned.filter((t) => t.day !== null && t.day > today).sort(byDayThenOrder);
   const undated = planned.filter((t) => t.day === null).sort((a, b) => a.order - b.order);
   const days = [...new Set(later.map((t) => t.day!))];
+  const phone = useIsPhone();
+  const [view, setView] = usePlanView(phone);
 
   const strip = <PlanStrip tasks={tasks} plan={plan} look={look} />;
+  const views = <PlanViewSwitch view={view} phone={phone} onChange={setView} />;
   if (!tasks.some((t) => !t.backlog)) {
     return (
       <>
@@ -37,9 +42,21 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
     );
   }
 
+  if (view !== 'list') {
+    const Grid = phone ? PhoneCalendar : view === 'week' ? WeekView : CalendarView;
+    return (
+      <>
+        <PlanStrip tasks={tasks} plan={plan} look={look} days={false} />
+        {views}
+        <Grid tasks={tasks} plan={plan} look={look} kinds={kinds} undated={undated} />
+      </>
+    );
+  }
+
   return (
     <>
       {strip}
+      {views}
       <TableHead />
       <TaskGroup title="Today" tasks={daytime} look={look} empty="Nothing planned for today." hideDay={false} anchor={`day-${today}`} />
       {evening.length > 0 && <TaskGroup title="This evening" tasks={evening} look={look} />}

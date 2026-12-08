@@ -12,11 +12,12 @@ The hard date behind the plan: Microsoft To Do's apps stop on 30 June 2027. The 
 | 0.2 | Tasks | Add tasks with smart quick add, edit them, add steps and notes, tick them off, use lists and the backlog |
 | 0.3 | The plan | Run a 14-day plan: Today, the week, planning undated tasks, rollover, repeat, the day-14 wrap-up |
 | 0.4 | Offline and control | Use KuDo with no signal, search, use the keyboard, right-click and swipes, change settings |
-| 0.5 | Reminders | Get alerts at a task's time, the morning summary, the evening nudge and deadline warnings |
-| 0.6 | Calendars | See Outlook and Google events on phone and PC, use the Calendar views, get the trip packing-list prompt |
-| 0.7 | Suggested | Accept or dismiss quiet suggestions from mail, the calendar and stale tasks |
-| 0.8 | Insights and import | Read this plan's Insights, and bring everything across from Microsoft To Do |
-| 0.9 | Release candidate | Use KuDo every day for two weeks beside To Do while faults are fixed |
+| 0.5 | Plan views | See the whole plan at once: Week and Calendar on the PC (drag a task onto a day), Day and Calendar on the phone |
+| 0.6 | Reminders | Get alerts at a task's time, the morning summary, the evening nudge and deadline warnings |
+| 0.7 | Calendars | See Outlook and Google events on phone and PC, inside the plan views, and get the trip packing-list prompt |
+| 0.8 | Suggested | Accept or dismiss quiet suggestions from mail, the calendar and stale tasks |
+| 0.9 | Insights | Read this plan's Insights, including why tasks were closed |
+| 0.10 | Release candidate | Use KuDo every day for two weeks beside To Do while faults are fixed |
 | 1.0 | KuDo replaces To Do | Stop opening To Do |
 
 Tasks come before integrations on purpose. From 0.3 KuDo is usable day to day, so every later version is tested by real use.
@@ -139,7 +140,11 @@ Done when: Kule plans a real fortnight in KuDo and starts using it daily. The wr
 
 Done when: Kule adds and ticks tasks with the phone in flight mode, and they appear on the PC after reconnecting, with nothing lost or doubled.
 
-### 0.5 Reminders
+### 0.5 Plan views
+
+Added on 8 December 2026 at Kule's request, ahead of reminders. The PC Plan screen gets a List | Week | Calendar switch: Week shows one week of the plan as columns, paged by week, and Calendar shows the whole plan a row per week. Tasks drag from day to day and from "Not planned yet" onto a day. The phone gets Day | Calendar: a grid of the plan's days with a ring per open task, and the tapped day listed below. Each device keeps its own choice. Calendar events join these views in 0.7.
+
+### 0.6 Reminders
 
 - Push notifications on phone and PC.
 - The alert at a task's time, the morning summary before 8:00 Lusaka time, the evening nudge and the deadline warning (11).
@@ -147,7 +152,7 @@ Done when: Kule adds and ticks tasks with the phone in flight mode, and they app
 
 Done when: an alert set for a given minute arrives on the locked phone and on the PC with KuDo closed.
 
-### 0.6 Calendars
+### 0.7 Calendars
 
 - Sign in to Outlook and Google from the Connections screen, with a switch per account.
 - Events as grey rows in Today and the week, on phone and PC (3).
@@ -157,7 +162,7 @@ Done when: an alert set for a given minute arrives on the locked phone and on th
 
 Done when: Kule's real calendar for the next two weeks shows correctly in KuDo, and switching an account off hides its events.
 
-### 0.7 Suggested
+### 0.8 Suggested
 
 - The Suggested screen on phone and PC.
 - Mail suggestions from Outlook and Gmail: flagged or starred emails, bills, deliveries, school emails.
@@ -168,7 +173,7 @@ Done when: Kule's real calendar for the next two weeks shows correctly in KuDo, 
 
 Done when: a week of Kule's real mail produces suggestions worth accepting, and none that add themselves.
 
-### 0.8 Insights and import
+### 0.9 Insights
 
 - Insights for the current plan: the framing question, four headline figures, the by-kind table, the watch-list, the done list, the records behind each figure, and the limits footer.
 - Import from Microsoft To Do: lists, tasks, steps, due dates, reminders and repeats, with a preview screen where Kule decides what each To Do list becomes (13).
@@ -177,7 +182,7 @@ Done when: a week of Kule's real mail produces suggestions worth accepting, and 
 
 Done when: everything Kule wants from To Do is in KuDo, checked by count against To Do.
 
-### 0.9 Release candidate
+### 0.10 Release candidate
 
 - Two weeks of daily use by Kule, with To Do kept only as a backup.
 - Fixes from that use. No new features.
