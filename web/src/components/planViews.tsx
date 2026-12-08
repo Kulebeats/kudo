@@ -1,12 +1,13 @@
 import { useState, type DragEvent } from 'react';
 import { ChevronLeft20Regular, ChevronRight20Regular } from '@fluentui/react-icons';
-import { addDays, dayLabel, fromYmd, mondayOf, planDays, planEnd, rolledFrom, stepProgress, type PlanData } from '@kudo/shared';
+import { dayLabel, fromYmd, planDays, planEnd, rolledFrom, stepProgress, type PlanData } from '@kudo/shared';
 import { setDone, updateTask } from '../data/actions';
 import type { Kind, Task } from '../data/hooks';
 import { linger, unlinger, useLinger } from '../data/linger';
 import { openTask } from '../lib/router';
 import { IconButton, KindRing, Segmented, Tick } from './index';
-import { ByKind, byTimeThenOrder, colourOf, TaskGroup, type Lookup } from './tasks';
+import { ByKind, colourOf, TaskGroup, type Lookup } from './tasks';
+import { planWeeks, tasksForDay } from './planDays';
 
 export type PlanView = 'list' | 'week' | 'calendar';
 
@@ -54,31 +55,6 @@ export function PlanViewSwitch({ view, phone, onChange }: { view: PlanView; phon
       <Segmented label="Plan view" value={view} options={options} onChange={onChange} />
     </div>
   );
-}
-
-/** The plan's days in whole weeks from Monday, so every row of the grid lines up. */
-export function planWeeks(plan: PlanData): string[][] {
-  const first = mondayOf(plan.start);
-  const last = planEnd(plan);
-  const weeks: string[][] = [];
-  for (let d = first; d <= last; d = addDays(d, 7)) weeks.push(Array.from({ length: 7 }, (_, i) => addDays(d, i)));
-  return weeks;
-}
-
-/**
- * The tasks a day shows. Open tasks from earlier days roll into today, so a past day keeps only
- * what was finished on it; today and later show their open and finished tasks.
- */
-export function tasksForDay(tasks: readonly Task[], day: string, today: string, lingering: ReadonlySet<string>): Task[] {
-  return tasks
-    .filter((t) => {
-      if (t.backlog || t.closed || t.day === null) return false;
-      const open = !t.done || lingering.has(t.id);
-      if (day === today) return t.day === today || (open && t.day < today);
-      if (day < today) return t.day === day && t.done;
-      return t.day === day;
-    })
-    .sort((a, b) => Number(a.evening) - Number(b.evening) || Number(a.done) - Number(b.done) || byTimeThenOrder(a, b));
 }
 
 function shortDate(day: string): string {
@@ -227,7 +203,7 @@ function Unplanned({ tasks, kinds, look }: { tasks: readonly Task[]; kinds: read
 
 /** PC: one week of the plan as columns, with the weeks paged; the unplanned tasks wait below. */
 export function WeekView({ tasks, plan, look, kinds, undated }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; kinds: readonly Kind[]; undated: readonly Task[] }) {
-  const weeks = planWeeks(plan);
+  const weeks = planWeeks(plan, look.today);
   const lingering = new Set(useLinger().keys());
   const current = Math.max(0, weeks.findIndex((w) => w.includes(look.today)));
   const [picked, setPicked] = useState<number | null>(null);
@@ -263,7 +239,7 @@ export function WeekView({ tasks, plan, look, kinds, undated }: { tasks: readonl
 /** PC: the whole plan at once, a row per week. */
 export function CalendarView({ tasks, plan, look, kinds, undated }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; kinds: readonly Kind[]; undated: readonly Task[] }) {
   const lingering = new Set(useLinger().keys());
-  const weeks = planWeeks(plan);
+  const weeks = planWeeks(plan, look.today);
   const days = planDays(plan);
   return (
     <>
@@ -291,11 +267,11 @@ export function PhoneCalendar({ tasks, plan, look, kinds, undated }: { tasks: re
   const { today } = look;
   const phases = useLinger();
   const lingering = new Set(phases.keys());
-  const weeks = planWeeks(plan);
-  const inPlanToday = today >= plan.start && today <= planEnd(plan);
+  const weeks = planWeeks(plan, today);
   const [picked, setPicked] = useState<string | null>(null);
-  const selected = picked ?? (inPlanToday ? today : plan.start);
-  const dayTasks = tasksForDay(tasks, selected, today, lingering).filter((t) => !t.done || phases.has(t.id));
+  const selected = picked ?? today;
+  // Finished tasks stay listed, struck through, so they can be checked or reopened.
+  const dayTasks = tasksForDay(tasks, selected, today, lingering);
   return (
     <>
       <section className="pcal" aria-label="Plan calendar">
