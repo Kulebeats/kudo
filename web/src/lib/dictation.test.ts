@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phraseToLines } from './dictation';
+import { newWords, phraseToLines } from './dictation';
 
 describe('voice entry: phrases to task lines', () => {
   it('keeps one phrase as one line, without the closing full stop', () => {
@@ -21,5 +21,17 @@ describe('voice entry: phrases to task lines', () => {
       'Call Dr. Banda on Friday at 9 a.m',
       'Pay rent by Monday',
     ]);
+  });
+});
+
+describe('voice entry: repeated results', () => {
+  it('keeps phrases that share a start as separate phrases', () => {
+    expect(newWords(['Buy milk'], 'Buy milk for Mum', false)).toBe('Buy milk for Mum');
+    expect(newWords(['Buy milk'], 'Buy milk', false)).toBe('Buy milk');
+  });
+
+  it('on Android, cuts only the earlier results repeated in front', () => {
+    expect(newWords(['buy milk', ' call the bank'], 'buy milk call the bank  pay rent', true)).toBe('pay rent');
+    expect(newWords(['buy milk', 'call the bank'], 'call mum', true)).toBe('call mum');
   });
 });

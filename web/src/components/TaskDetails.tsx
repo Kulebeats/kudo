@@ -3,12 +3,14 @@ import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular
 import { REMINDERS, REPEATS, dayLabel, stepProgress, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
 import {
   addStep,
+  appendNotes,
   deleteStep,
   deleteTask,
   moveStep,
   moveToBacklog,
   renameStep,
   setDone,
+  joinNotes,
   toggleStep,
   updateTask,
 } from '../data/actions';
@@ -40,8 +42,19 @@ export function findLinks(text: string): string[] {
 
 /** Saves a text field when it loses focus (or the panel closes), so typing does not create a change per letter. */
 function useDraft(value: string, save: (v: string) => void) {
-  const [draft, setDraft] = useState(value);
-  const [focused, setFocused] = useState(false);
+  const [draft, setDraftState] = useState(value);
+  const [focused, setFocusedState] = useState(false);
+  const isFocused = useRef(false);
+  const setFocused = (v: boolean) => {
+    isFocused.current = v;
+    setFocusedState(v);
+  };
+  // The draft as of the last change, read by callbacks that run before React renders again.
+  const latest = useRef(value);
+  const setDraft = (v: string) => {
+    latest.current = v;
+    setDraftState(v);
+  };
   const pending = useRef<{ draft: string; value: string; save: (v: string) => void } | null>(null);
   useEffect(
     () => () => {
@@ -50,7 +63,7 @@ function useDraft(value: string, save: (v: string) => void) {
     },
     [],
   );
-  return {
+  const props = {
     value: focused ? draft : value,
     onFocus: () => {
       setDraft(value);
@@ -66,6 +79,16 @@ function useDraft(value: string, save: (v: string) => void) {
       pending.current = null;
       if (draft !== value) save(draft);
     },
+  };
+  return {
+    props,
+    /** Adds to the draft while editing; several calls before a render all count. */
+    append: (words: string) => {
+      const next = joinNotes(latest.current, words);
+      setDraft(next);
+      pending.current = { draft: next, value, save };
+    },
+    isFocused: () => isFocused.current,
   };
 }
 
@@ -90,10 +113,11 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
   const title = useDraft(task.title, (v) => v.trim() && save({ title: v.trim() }, 'Renamed the task'));
   const notes = useDraft(task.notes, (v) => save({ notes: v }));
   const notesBox = useRef<HTMLTextAreaElement>(null);
-  // Spoken notes go into the box while it has focus, and are saved with it on leaving.
+  // Spoken notes go into the box while it has focus and are saved with it on leaving. Words that
+  // arrive after it lost focus (the browser finishing a phrase) are added to the stored notes.
   const voice = useDictation((phrase) => {
-    const before = notes.value.replace(/\s+$/, '');
-    notes.onChange({ target: { value: before ? `${before} ${phrase}` : phrase } });
+    if (notes.isFocused()) notes.append(phrase);
+    else void appendNotes(task.id, phrase);
   });
   const [stepDraft, setStepDraft] = useState('');
   const stepInput = useRef<HTMLInputElement>(null);
@@ -114,7 +138,7 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
         <label className="sr-only" htmlFor="d-title">
           Title
         </label>
-        <textarea id="d-title" rows={1} maxLength={500} {...title} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())} />
+        <textarea id="d-title" rows={1} maxLength={500} {...title.props} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())} />
       </div>
 
       <div className="d-rows">
@@ -246,10 +270,10 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
           className="notes"
           maxLength={20000}
           placeholder="Anything worth keeping, links included"
-          {...notes}
+          {...notes.props}
           onBlur={() => {
             voice.stop();
-            notes.onBlur();
+            notes.props.onBlur();
           }}
         />
         {voice.listening && (
@@ -320,7 +344,7 @@ function StepRow({ task, index, colour }: { task: Task; index: number; colour: s
   return (
     <div className={step.done ? 'step done' : 'step'}>
       <Tick token={colour} checked={step.done} label={step.done ? `Mark step “${step.title}” not done` : `Finish step “${step.title}”`} onChange={() => void toggleStep(task, step.id)} />
-      <input type="text" aria-label={`Step ${index + 1}`} maxLength={500} {...title} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <input type="text" aria-label={`Step ${index + 1}`} maxLength={500} {...title.props} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       <span className="tools">
         <IconButton label="Move step up" disabled={index === 0} onClick={() => void moveStep(task, step.id, -1)}>
           <ArrowUp16Regular />

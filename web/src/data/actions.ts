@@ -15,6 +15,17 @@ export async function updateTask(task: Pick<Task, 'id' | 'title'>, fields: Parti
   if (text) showToast({ text, undo: () => change('task', task.id, before) });
 }
 
+/** Joins spoken words onto notes with a space, so dictation reads as one text. */
+export const joinNotes = (notes: string, words: string): string => {
+  const before = notes.replace(/\s+$/, '');
+  return (before ? `${before} ${words}` : words).slice(0, 20000);
+};
+
+/** Adds words to the notes as they are stored right now, so nothing saved just before is lost. */
+export async function appendNotes(taskId: string, words: string): Promise<void> {
+  await changeWith('task', taskId, (cur) => ({ notes: joinNotes(cur.notes, words) }));
+}
+
 export async function setDone(task: Task, done: boolean): Promise<void> {
   const fields: Partial<TaskData> = { done, doneAt: done ? Date.now() : null };
   await updateTask(task, fields, done ? `Finished ${quote(task.title)}` : `${quote(task.title)} is open again`);

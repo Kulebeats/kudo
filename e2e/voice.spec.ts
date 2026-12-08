@@ -94,13 +94,19 @@ test('speaking into notes adds to what is there and saves it', async ({ page }, 
   const notes = page.getByRole('textbox', { name: 'Notes' });
   await notes.fill('Book flights.');
   await page.getByRole('button', { name: 'Speak notes' }).click();
-  await page.evaluate(() => window.hear('Ask about the visa'));
-  await expect(notes).toHaveValue('Book flights. Ask about the visa');
-  await page.getByRole('button', { name: 'Stop listening' }).click();
+  // Two phrases finishing at once both count.
+  await page.evaluate(() => {
+    window.hear('Ask about the visa.');
+    window.hear('Pack the charger.');
+  });
+  await expect(notes).toHaveValue('Book flights. Ask about the visa. Pack the charger.');
+  // Words the browser finishes after leaving the box are still saved.
+  await page.evaluate(() => window.hear('Call the', false));
   await notes.blur();
+  await page.evaluate(() => window.hear('Call the hotel.'));
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: `Open “${title}”` }).click();
-  await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Book flights. Ask about the visa');
+  await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('Book flights. Ask about the visa. Pack the charger. Call the hotel.');
 });
 
 test('without a speech service there is no mic button', async ({ page }) => {

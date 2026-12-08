@@ -61,8 +61,7 @@ export interface Dictation {
 
 /**
  * Listens until stopped (or until the browser stops after a silence) and hands over each
- * finished phrase. Some Android builds repeat earlier phrases inside later results, so a
- * phrase that starts with the one before it only adds what is new.
+ * finished phrase (see newWords for Android's repeated results).
  */
 export function useDictation(onPhrase: (text: string) => void): Dictation {
   const [listening, setListening] = useState(false);
@@ -84,6 +83,7 @@ export function useDictation(onPhrase: (text: string) => void): Dictation {
     r.continuous = true;
     r.interimResults = true;
     const finals: string[] = [];
+    const repeatsEarlier = /Android/i.test(navigator.userAgent);
     r.onresult = (e) => {
       let heard = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -94,11 +94,9 @@ export function useDictation(onPhrase: (text: string) => void): Dictation {
           continue;
         }
         if (finals[i] !== undefined) continue;
-        const before = finals[i - 1]?.trim() ?? '';
-        const trimmed = text.trim();
         finals[i] = text;
-        const fresh = before && trimmed.toLowerCase().startsWith(before.toLowerCase()) ? trimmed.slice(before.length) : trimmed;
-        if (fresh.trim()) handler.current(fresh.trim());
+        const fresh = newWords(finals.slice(0, i), text, repeatsEarlier);
+        if (fresh) handler.current(fresh);
       }
       setInterim(heard.trim());
     };
@@ -126,6 +124,20 @@ export function useDictation(onPhrase: (text: string) => void): Dictation {
   useEffect(() => () => rec.current?.abort(), []);
 
   return { supported: dictationSupported(), listening, interim, error, start, stop, toggle };
+}
+
+/**
+ * The words of a finished result that are new. Chrome on Android can send each result with
+ * everything said before it in front; only there, and only when the result starts with all the
+ * earlier ones, is that part cut. Elsewhere "Buy milk" then "Buy milk for Mum" stay two phrases.
+ */
+export function newWords(earlier: readonly (string | undefined)[], text: string, repeatsEarlier: boolean): string {
+  const tidy = (t: string) => t.trim().replace(/\s+/g, ' ');
+  const said = tidy(text);
+  if (!repeatsEarlier) return said;
+  const before = tidy(earlier.filter(Boolean).join(' '));
+  if (!before) return said;
+  return said.toLowerCase().startsWith(before.toLowerCase()) ? said.slice(before.length).trim() : said;
 }
 
 const ABBREVIATIONS = /(?:^|\s)(?:dr|mr|mrs|ms|st|no|vs|etc)$/i;
