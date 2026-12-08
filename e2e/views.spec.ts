@@ -55,7 +55,12 @@ test('PC calendar shows the whole plan and a task drags onto a day', async ({ pa
   expect(await days.count()).toBeGreaterThanOrEqual(14);
   const chip = page.locator('.unplanned .wchip', { has: page.getByRole('button', { name: `Open “${title}”` }) });
   const tomorrow = page.locator(`.cal [data-day="${ymd(1)}"]`);
-  await chip.dragTo(tomorrow);
+  // Drive the drag with real drag events, so a long list between the two can't push the day off screen.
+  const transfer = await page.evaluateHandle(() => new DataTransfer());
+  await chip.dispatchEvent('dragstart', { dataTransfer: transfer });
+  await tomorrow.dispatchEvent('dragover', { dataTransfer: transfer });
+  await tomorrow.dispatchEvent('drop', { dataTransfer: transfer });
+  await chip.dispatchEvent('dragend', { dataTransfer: transfer });
   await expect(page.getByRole('status')).toContainText(`Planned “${title}” for tomorrow`);
   await expect(tomorrow.getByRole('button', { name: `Open “${title}”` })).toBeVisible();
   await expect(page.locator('.unplanned').getByRole('button', { name: `Open “${title}”` })).toHaveCount(0);
