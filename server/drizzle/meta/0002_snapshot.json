@@ -1,5 +1,5 @@
 {
-  "id": "05f480e8-b6dc-4a3e-9c78-25e2b51fb7a6",
+  "id": "27d6e94d-e35a-4b62-886b-fa9a815f00b0",
   "prevId": "d60710f0-ef5f-4d9b-9e1a-2e14748db3bd",
   "version": "7",
   "dialect": "postgresql",
@@ -12,6 +12,12 @@
           "name": "endpoint",
           "type": "text",
           "primaryKey": true,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": false,
           "notNull": true
         },
         "p256dh": {
@@ -47,7 +53,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "push_devices_session_id_sessions_id_fk": {
+          "name": "push_devices_session_id_sessions_id_fk",
+          "tableFrom": "push_devices",
+          "tableTo": "sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

@@ -62,3 +62,13 @@ describe('dueAlerts', () => {
     expect(run('00:00', '23:59', off)).toEqual([]);
   });
 });
+
+describe('dueAlerts keys', () => {
+  it('sets a reminder again when an untimed task moves to the evening', () => {
+    const morning = task('Water the plants', { day: '2026-12-08', reminder: 'at-time' });
+    const evening = { ...morning, evening: true };
+    const key = (t: typeof morning, time: string) =>
+      dueAlerts({ tasks: [t], prefs, plan, from: at('2026-12-08', time === '09:00' ? '08:59' : '17:59'), to: at('2026-12-08', time) })[0]!.key;
+    expect(key(morning, '09:00')).not.toBe(key(evening, '18:00'));
+  });
+});

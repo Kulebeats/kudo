@@ -142,8 +142,8 @@ export function dueAlerts(input: { tasks: readonly Task[]; prefs: PrefsData; pla
       if (!m || !inWindow(m)) continue;
       const when = dayLabel(t.day!, m.day);
       alerts.push({
-        // The time is part of the key, so moving the task sets the reminder again.
-        key: `task:${t.id}:${t.reminder}:${t.day}T${t.time ?? ''}`,
+        // The moment it goes off is the key, so moving the task (or making it an evening one) sets it again.
+        key: `task:${t.id}:${stamp(m)}`,
         title: t.title,
         body: t.time ? `${when} at ${t.time}` : t.evening ? `${when}, this evening` : when,
         url: `/?task=${encodeURIComponent(t.id)}`,

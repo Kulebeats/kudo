@@ -70,6 +70,24 @@ describe('push sign-up', () => {
     await agent.post('/api/push/test').send({ endpoint: DEVICE.endpoint }).expect(404);
   });
 
+  it('stops sending to a device once its session signs out', async () => {
+    const agent = await signedIn();
+    await agent.post('/api/push/devices').send(DEVICE).expect(204);
+    await agent.post('/api/logout').expect(204);
+    const other = await signedIn();
+    await other.post('/api/push/test').send({ endpoint: DEVICE.endpoint }).expect(404);
+    expect(sent).toEqual([]);
+  });
+
+  it('stops sending to every device when the password changes', async () => {
+    const agent = await signedIn();
+    await agent.post('/api/push/devices').send(DEVICE).expect(204);
+    // A password change ends every session; the devices go with them.
+    await database.db.execute(sql`delete from sessions`);
+    const rows = await database.db.execute(sql`select count(*)::int as n from push_devices`);
+    expect((rows.rows[0] as { n: number }).n).toBe(0);
+  });
+
   it('refuses an endpoint that is not HTTPS', async () => {
     const agent = await signedIn();
     await agent.post('/api/push/devices').send({ ...DEVICE, endpoint: 'http://push.example.test/x' }).expect(400);

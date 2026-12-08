@@ -54,9 +54,15 @@ export const serverValues = pgTable('server_values', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-/** One row per device that has turned notifications on. The endpoint is the push service's address for it. */
+/**
+ * One row per device that has turned notifications on. The endpoint is the push service's address for it.
+ * It belongs to the session that turned it on, so signing out, or a password change, stops the alerts too.
+ */
 export const pushDevices = pgTable('push_devices', {
   endpoint: text('endpoint').primaryKey(),
+  sessionId: uuid('session_id')
+    .notNull()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
   p256dh: text('p256dh').notNull(),
   auth: text('auth').notNull(),
   userAgent: text('user_agent'),

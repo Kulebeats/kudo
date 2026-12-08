@@ -179,7 +179,7 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender } =
       if (err instanceof BadSubscription) return fail(res, 400, err.message);
       throw err;
     }
-    await saveDevice(db, device, req.headers['user-agent']);
+    await saveDevice(db, device, req.session!.sessionId, req.headers['user-agent']);
     await rememberSubject(db, req.headers.origin);
     res.status(204).end();
   });

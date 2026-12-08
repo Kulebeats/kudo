@@ -89,11 +89,12 @@ export function readSubscription(body: unknown): Device {
   return { endpoint, p256dh: b!.keys!.p256dh as string, auth: b!.keys!.auth as string };
 }
 
-export async function saveDevice(db: Db, device: Device, userAgent: string | undefined): Promise<void> {
+/** Saves a device under the session that signed it up; when that session ends, the row goes with it. */
+export async function saveDevice(db: Db, device: Device, sessionId: string, userAgent: string | undefined): Promise<void> {
   await db
     .insert(pushDevices)
-    .values({ ...device, userAgent: userAgent?.slice(0, 300) ?? null })
-    .onConflictDoUpdate({ target: pushDevices.endpoint, set: { p256dh: device.p256dh, auth: device.auth } });
+    .values({ ...device, sessionId, userAgent: userAgent?.slice(0, 300) ?? null })
+    .onConflictDoUpdate({ target: pushDevices.endpoint, set: { p256dh: device.p256dh, auth: device.auth, sessionId } });
 }
 
 export async function removeDevice(db: Db, endpoint: string): Promise<void> {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { setPrefs } from '../data/actions';
-import { api } from './api';
+import { api, OfflineError } from './api';
 
 /**
  * Notifications on this device: whether the browser can do them, whether they are on here, and
@@ -40,20 +40,48 @@ function quickState(): PushState {
   return 'working';
 }
 
+/**
+ * Whether this device gets notifications. A browser subscription alone isn't enough: the server must
+ * have it too (it drops it when the session that added it signs out), so it is handed over again here.
+ */
+async function check(): Promise<PushState> {
+  const quick = quickState();
+  if (quick !== 'working') return quick;
+  const sub = await currentSubscription();
+  if (!sub || Notification.permission !== 'granted') return 'off';
+  try {
+    await api.addPushDevice(sub.toJSON());
+    return 'on';
+  } catch (err) {
+    // With no connection, trust the browser; the server copy is checked again next time.
+    return err instanceof OfflineError ? 'on' : 'off';
+  }
+}
+
+/** Run at start: makes sure the server still has this device's subscription. */
+export function registerExistingPush(): void {
+  if (quickState() === 'working') void check().catch(() => undefined);
+}
+
+/** On sign-out: this device stops getting notifications. */
+export async function forgetPushHere(): Promise<void> {
+  if (quickState() !== 'working') return;
+  const sub = await currentSubscription();
+  await sub?.unsubscribe();
+}
+
 export function usePush() {
   const [state, setState] = useState<PushState>(quickState);
   const [error, setError] = useState<string>();
 
   const refresh = useCallback(async () => {
-    const quick = quickState();
-    const sub = quick === 'working' ? await currentSubscription() : null;
-    setState(quick !== 'working' ? quick : sub && Notification.permission === 'granted' ? 'on' : 'off');
+    setState(await check());
   }, []);
 
   useEffect(() => {
     if (quickState() !== 'working') return;
     let live = true;
-    void currentSubscription().then((sub) => live && setState(sub && Notification.permission === 'granted' ? 'on' : 'off'));
+    void check().then((s) => live && setState(s));
     return () => {
       live = false;
     };
