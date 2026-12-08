@@ -2,6 +2,11 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.3 The plan (in progress)
+
+- Voice entry: a mic button beside quick add on phone and PC. Each phrase becomes its own task line, "next task" starts another, and KuDo reads spoken lines like typed ones ("tomorrow at 3 p.m.", "hashtag groceries"). Nothing is added until you press Add. Task notes have a mic too. It uses the browser's own speech service (Chrome, Edge, Safari); where there is none, the button is hidden and the keyboard's mic still works.
+- "next mon" said on a Tuesday now means the coming Monday of next week, not the one after.
+
 ## 0.2 Tasks
 
 - Tasks are kept on the device first, so adding and ticking are instant, and they sync with the server and the other device. When two devices change the same task, each field keeps its latest change, so a rename on the PC and a tick on the phone both survive.

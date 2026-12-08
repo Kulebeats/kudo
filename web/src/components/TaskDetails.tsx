@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular } from '@fluentui/react-icons';
+import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
 import { REMINDERS, REPEATS, dayLabel, stepProgress, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
 import {
   addStep,
@@ -13,6 +13,7 @@ import {
   updateTask,
 } from '../data/actions';
 import { useTask, type Kind, type List, type Task } from '../data/hooks';
+import { useDictation } from '../lib/dictation';
 import { closeTask } from '../lib/router';
 import { useIsPhone } from '../lib/useIsPhone';
 import { Button, IconButton, Panel, Tick } from './index';
@@ -88,6 +89,12 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
   const save = (fields: Partial<TaskData>, text?: string) => void updateTask(task, fields, text);
   const title = useDraft(task.title, (v) => v.trim() && save({ title: v.trim() }, 'Renamed the task'));
   const notes = useDraft(task.notes, (v) => save({ notes: v }));
+  const notesBox = useRef<HTMLTextAreaElement>(null);
+  // Spoken notes go into the box while it has focus, and are saved with it on leaving.
+  const voice = useDictation((phrase) => {
+    const before = notes.value.replace(/\s+$/, '');
+    notes.onChange({ target: { value: before ? `${before} ${phrase}` : phrase } });
+  });
   const [stepDraft, setStepDraft] = useState('');
   const stepInput = useRef<HTMLInputElement>(null);
   const afterDeadline = task.day && task.deadline && task.day > task.deadline;
@@ -214,10 +221,47 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
       </section>
 
       <section className="d-section" aria-labelledby="d-notes-h">
-        <h3 className="h2" id="d-notes-h">
-          <label htmlFor="d-notes">Notes</label>
-        </h3>
-        <textarea id="d-notes" className="notes" maxLength={20000} placeholder="Anything worth keeping, links included" {...notes} />
+        <div className="d-notes-head">
+          <h3 className="h2" id="d-notes-h">
+            <label htmlFor="d-notes">Notes</label>
+          </h3>
+          {voice.supported && (
+            <IconButton
+              label={voice.listening ? 'Stop listening' : 'Speak notes'}
+              aria-pressed={voice.listening}
+              className={voice.listening ? 'mic on' : 'mic'}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                notesBox.current?.focus();
+                voice.toggle();
+              }}
+            >
+              {voice.listening ? <MicPulse20Filled /> : <Mic20Regular />}
+            </IconButton>
+          )}
+        </div>
+        <textarea
+          id="d-notes"
+          ref={notesBox}
+          className="notes"
+          maxLength={20000}
+          placeholder="Anything worth keeping, links included"
+          {...notes}
+          onBlur={() => {
+            voice.stop();
+            notes.onBlur();
+          }}
+        />
+        {voice.listening && (
+          <p className="cap heard" aria-live="polite">
+            {voice.interim ? `“${voice.interim}”` : 'Listening. Tap the mic to stop.'}
+          </p>
+        )}
+        {voice.error && (
+          <p className="cap field-error" role="alert">
+            {voice.error}
+          </p>
+        )}
         {findLinks(task.notes).length > 0 && (
           <div className="links">
             {findLinks(task.notes).map((href) => (

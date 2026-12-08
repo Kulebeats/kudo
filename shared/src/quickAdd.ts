@@ -62,10 +62,13 @@ function dateFrom(g: Record<string, string | undefined>, today: Ymd, afterToday 
   const wd = g.nwd ?? g.wd;
   if (wd) {
     const target = WEEKDAYS[wd.toLowerCase()]!;
-    let diff = (target - fromYmd(today).getDay() + 7) % 7;
+    const dow = fromYmd(today).getDay();
+    // "next fri" is the Friday of next week (weeks start on Monday).
+    if (g.next) return addDays(today, 7 - ((dow + 6) % 7) + ((target + 6) % 7));
+    let diff = (target - dow + 7) % 7;
     // A deadline of "by mon" said on a Monday means next Monday.
     if (diff === 0 && afterToday) diff = 7;
-    return addDays(today, diff + (g.next ? 7 : 0));
+    return addDays(today, diff);
   }
   if (g.n && g.unit) {
     const n = COUNTS[g.n.toLowerCase()] ?? Number(g.n);
@@ -109,7 +112,8 @@ function guessKind(title: string, kinds: readonly Named[]): string | null {
 const squash = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, '');
 
 export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
-  let text = ` ${input.replace(/\s+/g, ' ')} `;
+  // Spoken forms from voice entry: "hashtag groceries" is "#groceries".
+  let text = ` ${input.replace(/\s+/g, ' ').replace(/\bhash\s?tag\s+(?=[\p{L}\p{N}])/giu, '#')} `;
   const out: Parsed = {
     title: '',
     day: null,
@@ -159,7 +163,7 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
   });
 
   // Times: "3pm", "3:30 pm", "14:30", "at 9", "noon".
-  take(`(?:at\\s+)?(?<h>\\d{1,2})(?:[:.](?<min>\\d{2}))?\\s*(?<mer>am|pm|a\\.m\\.|p\\.m\\.)`, (g) => {
+  take(`(?:at\\s+)?(?<h>\\d{1,2})(?:[:.](?<min>\\d{2}))?\\s*(?<mer>am|pm|a\\.m\\.?|p\\.m\\.?)`, (g) => {
     out.time = timeFrom(Number(g.h), Number(g.min ?? 0), g.mer);
     return out.time !== null;
   });
@@ -207,7 +211,7 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
     .replace(/\s+/g, ' ')
     .replace(/\s+([,.;!?])/g, '$1')
     .trim()
-    .replace(/^[,;:\s-]+|[,;:\s-]+$/g, '')
+    .replace(/^[,;:\s-]+|[,;:.!\s-]+$/g, '')
     .replace(/\s+(on|at|by|due|for)$/i, '')
     .trim();
 
