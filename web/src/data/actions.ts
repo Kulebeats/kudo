@@ -1,5 +1,5 @@
-import { CLOSE_REASON_TEXT, stepProgress, type CloseReason, type Step, type TaskData } from '@kudo/shared';
-import { change, changeWith, create, newId } from './store';
+import { CLOSE_REASON_TEXT, PLAN_ID, addDays, dayLabel, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task } from './hooks';
 
@@ -28,6 +28,28 @@ export async function reopenTask(task: Pick<Task, 'id' | 'title'>): Promise<void
   await updateTask(task, { closed: false, closedAt: null, closeReason: null, closeNote: '' }, `${quote(task.title)} is open again`);
 }
 
+/** Applies the wrap-up choices, starts the next plan, and offers one Undo for all of it. */
+export async function startNextPlan(plan: PlanData, choices: readonly { task: Task; choice: WrapChoice }[], today: string): Promise<void> {
+  const now = Date.now();
+  const undo: (() => Promise<unknown>)[] = [];
+  for (const { task, choice } of choices) {
+    const before = await change('task', task.id, wrapFields(task, choice, now));
+    undo.push(() => change('task', task.id, before));
+  }
+  const start = nextPlanStart(plan, today);
+  await change('plan', PLAN_ID, { start, length: plan.length, deleted: false });
+  undo.push(() => change('plan', PLAN_ID, { start: plan.start, length: plan.length, deleted: false }));
+  const counts = (c: WrapChoice) => choices.filter((x) => x.choice === c).length;
+  showToast({
+    text: `Started the plan from ${dayLabel(start, today).toLowerCase()}: ${counts('carry')} carried, ${counts('backlog')} to the backlog, ${counts('drop')} dropped`,
+    undo: () => Promise.all(undo.map((u) => u())),
+  });
+}
+
+export async function setPlanLength(plan: PlanData, length: number): Promise<void> {
+  await change('plan', PLAN_ID, { start: plan.start, length, deleted: false });
+}
+
 /** Joins spoken words onto notes with a space, so dictation reads as one text. */
 export const joinNotes = (notes: string, words: string): string => {
   const before = notes.replace(/\s+$/, '');
@@ -41,8 +63,48 @@ export async function appendNotes(taskId: string, words: string): Promise<void> 
 
 export async function setDone(task: Task, done: boolean): Promise<void> {
   const fields: Partial<TaskData> = { done, doneAt: done ? Date.now() : null };
-  await updateTask(task, fields, done ? `Finished ${quote(task.title)}` : `${quote(task.title)} is open again`);
+  if (done && task.repeat && !task.done) {
+    // A repeating task comes back as a fresh copy on its next day; Undo takes both back.
+    const today = toYmd(new Date());
+    const before = await change('task', task.id, fields);
+    const { copy, day } = await createNext(task, today);
+    showToast({
+      text: `Finished ${quote(task.title)}. Next on ${dayLabel(day, today).toLowerCase()}`,
+      undo: async () => {
+        await change('task', copy, { deleted: true });
+        await change('task', task.id, before);
+      },
+    });
+  } else {
+    await updateTask(task, fields, done ? `Finished ${quote(task.title)}` : `${quote(task.title)} is open again`);
+  }
   if (done && typeof navigator.vibrate === 'function') navigator.vibrate(12);
+}
+
+/** Adds the next copy of a repeating task on its next day, with the deadline moved the same distance. */
+async function createNext(t: TaskData, today: string): Promise<{ copy: string; day: string }> {
+  const day = nextRepeatDay(t.repeat!, t.day, today);
+  const copy = await create('task', {
+    ...repeatCopy(t),
+    day,
+    deadline: t.deadline && t.day ? addDays(t.deadline, daysBetween(t.day, day)) : null,
+  });
+  return { copy, day };
+}
+
+/** The fields a repeating task's next copy keeps: what it is, not how far it got. */
+function repeatCopy(t: TaskData): Partial<TaskData> & { title: string } {
+  return {
+    title: t.title,
+    kindId: t.kindId,
+    listId: t.listId,
+    time: t.time,
+    evening: t.evening,
+    repeat: t.repeat,
+    reminder: t.reminder,
+    notes: t.notes,
+    steps: t.steps.map((s) => ({ ...s, id: newId(), done: false })),
+  };
 }
 
 export async function deleteTask(task: Task): Promise<void> {
@@ -65,10 +127,28 @@ export async function addTask(fields: Partial<TaskData> & { title: string }, kin
       undo,
       choices: kinds.map((k) => ({ label: k.name, token: k.colour, run: () => change('task', id, { kindId: k.id }) })),
     });
+  } else if (!fields.repeat && (await keepsComingBack(fields.title, id))) {
+    // The same title added again and again: offer to make it repeat instead.
+    showToast({
+      text: `Added ${quote(fields.title)}. You add this often. Make it repeat?`,
+      undo,
+      choices: (['weekly', 'monthly'] as const).map((r) => ({
+        label: r === 'weekly' ? 'Every week' : 'Every month',
+        run: () => change('task', id, { repeat: r }),
+      })),
+    });
   } else {
     showToast({ text: `Added ${quote(fields.title)}`, undo });
   }
   return id;
+}
+
+async function keepsComingBack(title: string, newId_: string): Promise<boolean> {
+  const key = title.trim().toLowerCase();
+  const earlier = (await db.records.where('type').equals('task').toArray())
+    .filter((r) => r.id !== newId_ && !(r.data as TaskData).deleted && (r.data as TaskData).title.trim().toLowerCase() === key)
+    .map((r) => r.data as TaskData);
+  return suggestRepeat(title, earlier);
 }
 
 export async function addTasks(all: (Partial<TaskData> & { title: string })[], kinds: readonly Kind[]): Promise<void> {
@@ -95,13 +175,24 @@ export function stepFields(task: Pick<TaskData, 'done'>, steps: Step[], now = Da
 /** Changes the steps from the task as it is right now on the device, then offers Undo. */
 async function editSteps(task: Pick<Task, 'id' | 'title'>, edit: (steps: Step[]) => Step[], text?: string): Promise<void> {
   let finished = false;
+  let snapshot: TaskData | null = null;
   const before = await changeWith('task', task.id, (cur) => {
     const fields = stepFields(cur, edit(cur.steps));
     finished = fields.done === true;
+    snapshot = cur;
     return fields;
   });
+  const repeating = finished && snapshot !== null && (snapshot as TaskData).repeat !== null;
+  const next = repeating ? await createNext(snapshot!, toYmd(new Date())) : null;
   const message = finished ? `All steps done. Finished ${quote(task.title)}` : text;
-  if (message) showToast({ text: message, undo: () => change('task', task.id, before) });
+  if (message)
+    showToast({
+      text: message,
+      undo: async () => {
+        if (next) await change('task', next.copy, { deleted: true });
+        await change('task', task.id, before);
+      },
+    });
 }
 
 export function addStep(task: Task, title: string): Promise<void> {

@@ -1,7 +1,8 @@
 import { CLOSE_REASONS, CLOSE_REASON_TEXT, dayLabel } from '@kudo/shared';
 import { EmptyState, KindRing } from '../components';
 import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
-import type { Kind, List, Task } from '../data/hooks';
+import { usePlan, type Kind, type List, type Task } from '../data/hooks';
+import { PlanStrip, WrapUp } from '../components/plan';
 import { linkProps } from '../lib/router';
 
 export interface ScreenData {
@@ -14,6 +15,7 @@ export interface ScreenData {
 /** When on top, what below: today and what is coming, then everything else grouped by kind. */
 export function PlanScreen({ tasks, kinds, look }: ScreenData) {
   const { today } = look;
+  const plan = usePlan(today);
   const planned = useVisible(tasks, (t) => !t.backlog);
   const todays = planned.filter((t) => t.day !== null && t.day <= today).sort(byDayThenOrder);
   const daytime = todays.filter((t) => !t.evening).sort(byTimeThenOrder);
@@ -22,21 +24,26 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
   const undated = planned.filter((t) => t.day === null).sort((a, b) => a.order - b.order);
   const days = [...new Set(later.map((t) => t.day!))];
 
+  const strip = <PlanStrip tasks={tasks} plan={plan} look={look} />;
   if (!tasks.some((t) => !t.backlog)) {
     return (
-      <EmptyState title="Today is clear">
-        Add a task above. Try “call bank fri 3pm”, “pay school fees by thu” or “milk #groceries”.
-      </EmptyState>
+      <>
+        {strip}
+        <EmptyState title="Today is clear">
+          Add a task above. Try “call bank fri 3pm”, “pay school fees by thu” or “milk #groceries”.
+        </EmptyState>
+      </>
     );
   }
 
   return (
     <>
+      {strip}
       <TableHead />
-      <TaskGroup title="Today" tasks={daytime} look={look} empty="Nothing planned for today." hideDay={false} />
+      <TaskGroup title="Today" tasks={daytime} look={look} empty="Nothing planned for today." hideDay={false} anchor={`day-${today}`} />
       {evening.length > 0 && <TaskGroup title="This evening" tasks={evening} look={look} />}
       {days.map((d) => (
-        <TaskGroup key={d} title={dayLabel(d, today)} tasks={later.filter((t) => t.day === d)} look={look} />
+        <TaskGroup key={d} title={dayLabel(d, today)} tasks={later.filter((t) => t.day === d)} look={look} anchor={`day-${d}`} />
       ))}
       {undated.length > 0 && (
         <>
@@ -164,4 +171,9 @@ export function InsightsScreen({ tasks, kinds }: ScreenData) {
       <p className="cap insights-foot">Counts every task in KuDo. Figures for each 14-day plan arrive in version 0.8.</p>
     </div>
   );
+}
+
+export function WrapUpScreen({ tasks, look }: ScreenData) {
+  const plan = usePlan(look.today);
+  return <WrapUp tasks={tasks} plan={plan} look={look} />;
 }

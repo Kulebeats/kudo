@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
-import { taskDefaults, type KindData, type ListData, type StoredRecord, type TaskData } from '@kudo/shared';
+import { PLAN_ID, defaultPlan, taskDefaults, type KindData, type ListData, type PlanData, type StoredRecord, type TaskData } from '@kudo/shared';
 import { db, subscribeSync, syncStatus } from './store';
 
 export interface Kind extends KindData {
@@ -44,6 +44,15 @@ export function useTasks(): Task[] | undefined {
       .map(withTaskDefaults)
       .filter((t) => !t.deleted),
   );
+}
+
+/** The running plan, or this week's Monday plus 14 days when none is saved yet. */
+export function usePlan(today: string): PlanData {
+  const saved = useLiveQuery(async () => {
+    const r = await db.records.get(PLAN_ID);
+    return r && r.type === 'plan' && !(r.data as PlanData).deleted ? (r.data as PlanData) : null;
+  });
+  return saved ?? defaultPlan(today);
 }
 
 /** One task by id: `undefined` while loading, `null` when it does not exist (or was deleted). */

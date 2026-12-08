@@ -1,5 +1,5 @@
 export type Route =
-  | { screen: 'plan' | 'suggested' | 'backlog' | 'insights' | 'connections' | 'lists' | 'settings' | 'components' }
+  | { screen: 'plan' | 'suggested' | 'backlog' | 'insights' | 'connections' | 'lists' | 'settings' | 'components' | 'wrapup' }
   | { screen: 'kind'; id: string }
   | { screen: 'list'; id: string }
   | { screen: 'missing' };
@@ -13,6 +13,7 @@ const SIMPLE: Record<string, Route> = {
   '/lists': { screen: 'lists' },
   '/settings': { screen: 'settings' },
   '/components': { screen: 'components' },
+  '/wrap-up': { screen: 'wrapup' },
 };
 
 export function matchRoute(pathname: string): Route {
