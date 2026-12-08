@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { ChevronLeft20Regular, ChevronRight20Regular } from '@fluentui/react-icons';
-import { dayLabel, fromYmd, onDay, planDays, planEnd, rolledFrom, stepProgress, type CalendarEvent, type PlanData } from '@kudo/shared';
+import { dayLabel, fromYmd, onDay, planDays, planEnd, rolledFrom, stepProgress, type CalendarEvent, type PlanData, dayInText } from '@kudo/shared';
 import { setDone, updateTask } from '../data/actions';
 import type { Kind, Task } from '../data/hooks';
 import { linger, unlinger, useLinger } from '../data/linger';
@@ -144,7 +144,7 @@ function DayColumn({
     dragging = null;
     const task = all.find((t) => t.id === id);
     if (!task || past || task.day === day) return;
-    void updateTask(task, { day, backlog: false }, `Planned “${task.title}” for ${dayLabel(day, today).toLowerCase()}`);
+    void updateTask(task, { day, backlog: false }, `Planned “${task.title}” for ${dayInText(day, today)}`);
   };
   const cls = ['dcol', compact && 'compact', day === today && 'today', past && 'past', outside && 'outside', over && 'over'].filter(Boolean).join(' ');
   return (

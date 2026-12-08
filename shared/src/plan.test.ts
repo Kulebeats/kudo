@@ -15,6 +15,7 @@ describe('the plan', () => {
     expect(isWrapUpDue(plan, '2026-12-20')).toBe(true);
     expect(nextPlanStart(plan, '2026-12-20')).toBe('2026-12-21');
     expect(nextPlanStart(plan, '2026-12-23')).toBe('2026-12-23');
+    expect(nextPlanStart(plan, '2026-12-09')).toBe('2026-12-09');
   });
 
   it('suggests the backlog for a task carried twice', () => {

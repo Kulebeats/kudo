@@ -49,6 +49,12 @@ export function dayLabel(ymd: Ymd, today: Ymd): string {
   return thisYear ? short : `${short} ${d.getFullYear()}`;
 }
 
+/** The day label for use inside a sentence: "today" and "tomorrow" in lower case, "Sat" and dates as they are. */
+export function dayInText(ymd: Ymd, today: Ymd): string {
+  const label = dayLabel(ymd, today);
+  return label === 'Today' || label === 'Tomorrow' || label === 'Yesterday' ? label.toLowerCase() : label;
+}
+
 /** "15:30" becomes "15:30"; kept 24-hour, as in the prototype. */
 export function timeLabel(hm: string): string {
   return hm;

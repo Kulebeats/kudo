@@ -49,6 +49,8 @@ export function wrapFields(t: Pick<TaskData, 'carried'>, choice: WrapChoice, now
 
 /** The next plan starts the day after this one ends, or today if that day has passed. */
 export function nextPlanStart(plan: Pick<PlanData, 'start' | 'length'>, today: Ymd): Ymd {
+  // Wrapping up early starts the next plan today, so today is never left outside a plan.
+  if (today < planEnd(plan)) return today;
   const next = addDays(planEnd(plan), 1);
   return next > today ? next : today;
 }

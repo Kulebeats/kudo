@@ -7,6 +7,7 @@ import { PlanStrip, WrapUp } from '../components/plan';
 import { CalendarView, PhoneCalendar, PlanViewSwitch, usePlanView, WeekView } from '../components/planViews';
 import { DayEvents, TripPrompt } from '../components/events';
 import { useEvents } from '../data/calendar';
+import { useSuggestions } from '../data/suggest';
 import { useIsPhone } from '../lib/useIsPhone';
 import { linkProps } from '../lib/router';
 
@@ -31,7 +32,18 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
   const phone = useIsPhone();
   const [view, setView] = usePlanView(phone);
   const { events } = useEvents(today);
-  const trip = <TripPrompt events={events} today={today} kinds={kinds} />;
+  const suggested = useSuggestions(tasks, today).filter((s) => s.rule !== 'trip').length;
+  // The PC sidebar counts suggestions; the phone has no sidebar, so the plan says so.
+  const trip = (
+    <>
+      <TripPrompt events={events} today={today} kinds={kinds} />
+      {phone && suggested > 0 && (
+        <a className="sugg-link link" {...linkProps('/suggested')}>
+          {suggested === 1 ? '1 suggestion' : `${suggested} suggestions`}
+        </a>
+      )}
+    </>
+  );
 
   const strip = (
     <>

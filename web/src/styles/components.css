@@ -1726,3 +1726,57 @@ textarea.packing:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
+
+/* Suggested: one row per suggestion, ruled like the task table */
+.sugg-list {
+  border-top: 1px solid var(--line);
+}
+.sugg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  animation: fade 0.25s var(--ease) both;
+}
+.sugg-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.sugg-title {
+  margin: 0;
+  font-size: var(--t16);
+  line-height: var(--l16);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sugg-open {
+  text-align: left;
+  font-weight: inherit;
+}
+.sugg-open:hover {
+  text-decoration: underline;
+}
+.sugg-why {
+  margin: 2px 0 0;
+  font-size: var(--t14);
+  line-height: var(--l14);
+  color: var(--text2);
+}
+.sugg-from {
+  margin: 4px 0 0;
+  color: var(--text3);
+}
+.sugg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.sugg-link {
+  display: inline-block;
+  margin: 0 0 12px;
+  font-size: var(--t14);
+}

@@ -2,6 +2,19 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.8 Suggested
+
+- The Suggested screen, on the PC from the sidebar (with a count) and on the phone from the plan ("3 suggestions") and Settings. Nothing is added or changed until a suggestion is accepted.
+- Deadlines coming up: a task due in the next three days that isn't planned before its deadline (no day, a later day, or in the backlog). "Plan for today".
+- Trips: the packing list offer, also here.
+- Getting ready for events: a meeting, review, interview, appointment, exam and the like in the next week gets "Get ready for …", planned the day before. Offered once.
+- Tasks that keep waiting: a task a week past its day, or three weeks in the plan with no day. "Do today" or "Move to backlog".
+- Tasks that come back: a task finished at least twice before that doesn't repeat. "Make it repeat", every day, week or month going by how often it was done.
+- Each suggestion has "Not now", which keeps it from coming back, and "Stop suggesting these", which switches its kind off. "What KuDo looks at" lists each kind with a switch. Choices sync between devices.
+- Mail suggestions wait for a Microsoft and Google sign-in.
+- Weekday names inside sentences keep their capital ("planned for Thu", "today").
+- Wrapping up a plan early now starts the next plan today, so today always sits inside a plan. A plan that hasn't begun says "Starts …" instead of a day number.
+
 ## 0.7 Calendars
 
 - Connections lists the calendars KuDo reads. Add an Outlook or Google calendar by its private link (ICS); Connections says where to find it. Each calendar has a switch and Remove.

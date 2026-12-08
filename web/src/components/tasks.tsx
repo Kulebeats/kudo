@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   CLOSE_REASON_TEXT,
   addDays,
+  dayInText,
   dayLabel,
   fromYmd,
   rolledFrom,
@@ -236,7 +237,7 @@ export function PickDay({
       task,
       { day, backlog: false },
       day
-        ? `Planned “${task.title}” for ${dayLabel(day, today).toLowerCase()}`
+        ? `Planned “${task.title}” for ${dayInText(day, today)}`
         : undefined,
     );
     onClose();

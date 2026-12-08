@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { dayLabel, defaultWrapChoice, fromYmd, isWrapUpDue, planDayNumber, planDays, planEnd, type PlanData, type WrapChoice } from '@kudo/shared';
+import { dayLabel, defaultWrapChoice, fromYmd, isWrapUpDue, planDayNumber, planDays, planEnd, type PlanData, type WrapChoice, dayInText } from '@kudo/shared';
 import { startNextPlan } from '../data/actions';
 import type { Task } from '../data/hooks';
 import { linkProps, navigate } from '../lib/router';
@@ -53,7 +53,7 @@ export function PlanStrip({ tasks, plan, look, days = true }: { tasks: readonly 
             <span className="num">{done}</span> of <span className="num">{total}</span> done
           </p>
           <p className="cap">
-            {day > plan.length ? `Plan ended ${dayLabel(planEnd(plan), today).toLowerCase()}` : `Day ${day} of ${plan.length}`}, {range(plan)}
+            {day > plan.length ? `Plan ended ${dayInText(planEnd(plan), today)}` : day < 1 ? `Starts ${dayInText(plan.start, today)}` : `Day ${day} of ${plan.length}`}, {range(plan)}
           </p>
         </div>
         <a className={due ? 'btn primary plan-wrap' : 'link plan-wrap'} {...linkProps('/wrap-up')}>
@@ -106,7 +106,7 @@ export function WrapUp({ tasks, plan, look }: { tasks: readonly Task[]; plan: Pl
     <div className="wrapup">
       <p className="wrap-lead">
         {done} of {total} done in this plan. {left.length ? `${left.length} still open: choose where each goes.` : 'Nothing is left open.'}
-        {!isWrapUpDue(plan, look.today) && ` The plan runs to ${dayLabel(end, look.today).toLowerCase()}, so this wraps it up early.`}
+        {!isWrapUpDue(plan, look.today) && ` The plan runs to ${dayInText(end, look.today)}, so this wraps it up early.`}
       </p>
       {left.length > 0 && (
         <ul className="wrap-list">

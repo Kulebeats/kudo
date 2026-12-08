@@ -1,4 +1,4 @@
-import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayLabel, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, tripKey, type CalendarEvent, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, SUGGEST_RULE_TEXT, type CalendarEvent, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task } from './hooks';
@@ -41,7 +41,7 @@ export async function startNextPlan(plan: PlanData, choices: readonly { task: Ta
   undo.push(() => change('plan', PLAN_ID, { start: plan.start, length: plan.length, deleted: false }));
   const counts = (c: WrapChoice) => choices.filter((x) => x.choice === c).length;
   showToast({
-    text: `Started the plan from ${dayLabel(start, today).toLowerCase()}: ${counts('carry')} carried, ${counts('backlog')} to the backlog, ${counts('drop')} dropped`,
+    text: `Started the plan from ${dayInText(start, today)}: ${counts('carry')} carried, ${counts('backlog')} to the backlog, ${counts('drop')} dropped`,
     undo: () => Promise.all(undo.map((u) => u())),
   });
 }
@@ -80,7 +80,7 @@ export async function setDone(task: Task, done: boolean): Promise<void> {
     const { copy, day } = await createNext(task, today);
     const before = await change('task', task.id, { ...fields, nextId: copy });
     showToast({
-      text: `Finished ${quote(task.title)}. Next on ${dayLabel(day, today).toLowerCase()}`,
+      text: `Finished ${quote(task.title)}. Next on ${dayInText(day, today)}`,
       undo: async () => {
         await change('task', copy, { deleted: true });
         await change('task', task.id, before);
@@ -292,7 +292,7 @@ export async function addPackingList(trip: CalendarEvent, prefs: PrefsData, kind
     title,
     kindId: errands?.id ?? null,
     ...packingPlan(trip, today),
-    notes: `From your calendar: ${trip.title}, ${dayLabel(trip.startDay, today).toLowerCase()}.`,
+    notes: `From your calendar: ${trip.title}, ${dayInText(trip.startDay, today)}.`,
     steps: packingItems(prefs.packingList).map((s) => ({ id: newId(), title: s, done: false })),
   });
   const before = prefs.tripsHandled;
@@ -311,4 +311,41 @@ export async function skipTrip(trip: CalendarEvent, prefs: PrefsData): Promise<v
   const before = prefs.tripsHandled;
   await setPrefs({ tripsHandled: handled(prefs, tripKey(trip)) });
   showToast({ text: `No packing list for ${quote(trip.title)}`, undo: () => setPrefs({ tripsHandled: before }) });
+}
+
+// ---- Suggestions ----
+
+/** Turns one suggestion down. It isn't offered again. */
+export async function dismissSuggestion(s: Suggestion, prefs: PrefsData): Promise<void> {
+  if (s.rule === 'trip') return skipTrip(s.event, prefs);
+  const before = prefs.dismissed;
+  await setPrefs({ dismissed: [...before.filter((k) => k !== s.key), s.key].slice(-500) });
+  showToast({ text: 'Suggestion turned down', undo: () => setPrefs({ dismissed: before }) });
+}
+
+/** Switches a whole kind of suggestion on or off. */
+export async function setRule(rule: SuggestRule, on: boolean, prefs: PrefsData, toast = false): Promise<void> {
+  const before = prefs.muted;
+  await setPrefs({ muted: on ? before.filter((r) => r !== rule) : [...new Set([...before, rule])] });
+  if (toast) showToast({ text: `No more suggestions about ${SUGGEST_RULE_TEXT[rule].name.toLowerCase()}`, undo: () => setPrefs({ muted: before }) });
+}
+
+/** Does what a suggestion offers. `alt` is its second choice, where it has one (Move to backlog). */
+export async function acceptSuggestion(s: Suggestion, prefs: PrefsData, kinds: readonly Kind[], today: string, alt = false): Promise<void> {
+  switch (s.rule) {
+    case 'deadline':
+    case 'stale':
+      if (alt) return moveToBacklog(s.task as Task, true);
+      return updateTask(s.task, { day: today, backlog: false }, `Planned ${quote(s.task.title)} for today`);
+    case 'repeat':
+      return updateTask(s.task, { repeat: s.repeat }, `${quote(s.task.title)} repeats ${repeatWord(s.repeat)}`);
+    case 'trip':
+      return addPackingList(s.event, prefs, kinds, today);
+    case 'prep': {
+      // Offered once: a finished get-ready task shouldn't bring the suggestion back.
+      await setPrefs({ dismissed: [...prefs.dismissed, s.key].slice(-500) });
+      await addTask({ title: s.title, ...packingPlan(s.event, today), notes: `From your calendar: ${s.event.title}, ${dayInText(s.event.startDay, today)} at ${s.event.start}.` }, kinds);
+      return;
+    }
+  }
 }

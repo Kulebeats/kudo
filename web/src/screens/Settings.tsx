@@ -9,7 +9,7 @@ import { setPlanStart, setPlanLength, setPrefs } from '../data/actions';
 import { usePlan, usePrefs } from '../data/hooks';
 import { usePush, type PushState } from '../lib/push';
 import { useToday } from '../lib/today';
-import { DEADLINE_WARNING_AT, PACKING_LIST, PLAN_LENGTHS, dayLabel, isHm, packingItems, planEnd } from '@kudo/shared';
+import { DEADLINE_WARNING_AT, PACKING_LIST, PLAN_LENGTHS, isHm, packingItems, planEnd, dayInText } from '@kudo/shared';
 
 const THEMES: readonly { value: ThemePref; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -73,7 +73,7 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
             <label className="grow" htmlFor="plan-start">
               Started
               <span className="cap" style={{ marginLeft: 8 }}>
-                runs to {dayLabel(planEnd(plan), today).toLowerCase()}
+                runs to {dayInText(planEnd(plan), today)}
               </span>
             </label>
             <input id="plan-start" type="date" value={plan.start} onChange={(e) => e.target.value && void setPlanStart(plan, e.target.value)} />
