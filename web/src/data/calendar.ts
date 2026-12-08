@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { CalendarEvent, CalendarInfo } from '@kudo/shared';
+import { addDays, type CalendarEvent, type CalendarInfo } from '@kudo/shared';
 import { api } from '../lib/api';
 
 /**
@@ -31,7 +31,13 @@ export function calendarsChanged(): void {
   window.dispatchEvent(new Event(CHANGED));
 }
 
-export function useEvents(from: string, to: string): { events: CalendarEvent[]; calendars: CalendarInfo[] } {
+/**
+ * Every screen asks for the same stretch (five weeks back, four months ahead, the span the server
+ * reads), so one saved copy serves them all. Screens pick their own days from it.
+ */
+export function useEvents(today: string): { events: CalendarEvent[]; calendars: CalendarInfo[] } {
+  const from = addDays(today, -35);
+  const to = addDays(today, 120);
   const [saved, setSaved] = useState<Saved | null>(readSaved);
 
   useEffect(() => {
@@ -62,6 +68,5 @@ export function useEvents(from: string, to: string): { events: CalendarEvent[]; 
     };
   }, [from, to]);
 
-  const events = (saved?.events ?? []).filter((e) => e.endDay >= from && e.startDay <= to);
-  return { events, calendars: saved?.calendars ?? [] };
+  return { events: saved?.events ?? [], calendars: saved?.calendars ?? [] };
 }

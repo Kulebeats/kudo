@@ -1,11 +1,10 @@
-import { CLOSE_REASONS, CLOSE_REASON_TEXT, addDays, dayLabel } from '@kudo/shared';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, dayLabel } from '@kudo/shared';
 import { useState } from 'react';
 import { EmptyState, KindRing } from '../components';
 import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
 import { usePlan, type Kind, type List, type Task } from '../data/hooks';
 import { PlanStrip, WrapUp } from '../components/plan';
 import { CalendarView, PhoneCalendar, PlanViewSwitch, usePlanView, WeekView } from '../components/planViews';
-import { planWeeks } from '../components/planDays';
 import { DayEvents, TripPrompt } from '../components/events';
 import { useEvents } from '../data/calendar';
 import { useIsPhone } from '../lib/useIsPhone';
@@ -31,11 +30,7 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
   const days = [...new Set(later.map((t) => t.day!))];
   const phone = useIsPhone();
   const [view, setView] = usePlanView(phone);
-  // Events for every day the views show, and a month ahead for the trip prompt.
-  const weeks = planWeeks(plan, today);
-  const lastShown = weeks[weeks.length - 1]![6]!;
-  const ahead = addDays(today, 30);
-  const { events } = useEvents(weeks[0]![0]!, lastShown > ahead ? lastShown : ahead);
+  const { events } = useEvents(today);
   const trip = <TripPrompt events={events} today={today} kinds={kinds} />;
 
   const strip = (
