@@ -76,6 +76,8 @@ export interface TaskData {
   closeNote: string;
   /** How many wrap-ups carried it into the next plan. After two, the wrap-up suggests the backlog. */
   carried: number;
+  /** For a repeating task that is done: the copy made for its next day. */
+  nextId: string | null;
   backlog: boolean;
   order: number;
   createdAt: number;
@@ -119,6 +121,7 @@ export function taskDefaults(now: number): TaskData {
     closeReason: null,
     closeNote: '',
     carried: 0,
+    nextId: null,
     backlog: false,
     order: now,
     createdAt: now,
@@ -177,6 +180,7 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     closeReason: nullable(oneOf(CLOSE_REASONS)),
     closeNote: text(500),
     carried: (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 1000,
+    nextId: nullable(id),
     backlog: bool,
     order: num,
     createdAt: num,

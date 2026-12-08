@@ -55,6 +55,13 @@ test('finishing a repeating task brings the next one on its next day', async ({ 
   await expect(page.getByRole('button', { name: `Open “${title}”` })).toHaveCount(1, { timeout: 5000 });
   await page.getByRole('button', { name: `Open “${title}”` }).click();
   await expect(page.getByLabel('Repeat')).toHaveValue('weekly');
+  await page.keyboard.press('Escape');
+
+  // Reopening the finished one by hand takes its next copy away again, so nothing doubles up.
+  await page.getByRole('button', { name: /^Finished/ }).click();
+  await page.getByRole('checkbox', { name: `Mark “${title}” not done` }).click();
+  await expect(page.getByRole('status')).toContainText('is open again');
+  await expect(page.getByRole('checkbox', { name: `Finish “${title}”` })).toHaveCount(1);
 });
 
 test('adding the same task again and again offers a repeat', async ({ page }, info) => {

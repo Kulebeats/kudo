@@ -63,11 +63,16 @@ export async function appendNotes(taskId: string, words: string): Promise<void> 
 
 export async function setDone(task: Task, done: boolean): Promise<void> {
   const fields: Partial<TaskData> = { done, doneAt: done ? Date.now() : null };
+  if (!done && task.done && task.nextId) {
+    // Reopened by hand: the next copy made when it was finished goes again, if it is still untouched.
+    await dropNext(task.nextId);
+    fields.nextId = null;
+  }
   if (done && task.repeat && !task.done) {
     // A repeating task comes back as a fresh copy on its next day; Undo takes both back.
     const today = toYmd(new Date());
-    const before = await change('task', task.id, fields);
     const { copy, day } = await createNext(task, today);
+    const before = await change('task', task.id, { ...fields, nextId: copy });
     showToast({
       text: `Finished ${quote(task.title)}. Next on ${dayLabel(day, today).toLowerCase()}`,
       undo: async () => {
@@ -79,6 +84,13 @@ export async function setDone(task: Task, done: boolean): Promise<void> {
     await updateTask(task, fields, done ? `Finished ${quote(task.title)}` : `${quote(task.title)} is open again`);
   }
   if (done && typeof navigator.vibrate === 'function') navigator.vibrate(12);
+}
+
+/** Removes a repeating task's next copy, unless it has been finished or closed since. */
+async function dropNext(nextId: string): Promise<void> {
+  const r = await db.records.get(nextId);
+  const t = r?.data as TaskData | undefined;
+  if (t && !t.deleted && !t.done && !t.closed) await change('task', nextId, { deleted: true });
 }
 
 /** Adds the next copy of a repeating task on its next day, with the deadline moved the same distance. */
@@ -175,15 +187,23 @@ export function stepFields(task: Pick<TaskData, 'done'>, steps: Step[], now = Da
 /** Changes the steps from the task as it is right now on the device, then offers Undo. */
 async function editSteps(task: Pick<Task, 'id' | 'title'>, edit: (steps: Step[]) => Step[], text?: string): Promise<void> {
   let finished = false;
+  let reopened: string | null = null;
   let snapshot: TaskData | null = null;
   const before = await changeWith('task', task.id, (cur) => {
     const fields = stepFields(cur, edit(cur.steps));
     finished = fields.done === true;
-    snapshot = cur;
+    if (fields.done === false && cur.nextId) {
+      reopened = cur.nextId;
+      fields.nextId = null;
+    }
+    // The task as it is after this edit, so the next copy keeps the edited steps.
+    snapshot = { ...cur, ...fields };
     return fields;
   });
+  if (reopened) await dropNext(reopened);
   const repeating = finished && snapshot !== null && (snapshot as TaskData).repeat !== null;
   const next = repeating ? await createNext(snapshot!, toYmd(new Date())) : null;
+  if (next) await change('task', task.id, { nextId: next.copy });
   const message = finished ? `All steps done. Finished ${quote(task.title)}` : text;
   if (message)
     showToast({
