@@ -83,6 +83,7 @@ export function useDictation(onPhrase: (text: string) => void): Dictation {
     r.continuous = true;
     r.interimResults = true;
     const finals: string[] = [];
+    const phrases: string[] = [];
     const repeatsEarlier = /Android/i.test(navigator.userAgent);
     r.onresult = (e) => {
       let heard = '';
@@ -94,9 +95,12 @@ export function useDictation(onPhrase: (text: string) => void): Dictation {
           continue;
         }
         if (finals[i] !== undefined) continue;
+        const fresh = newWords(finals[i - 1], phrases, text, repeatsEarlier);
         finals[i] = text;
-        const fresh = newWords(finals.slice(0, i), text, repeatsEarlier);
-        if (fresh) handler.current(fresh);
+        if (fresh) {
+          phrases.push(fresh);
+          handler.current(fresh);
+        }
       }
       setInterim(heard.trim());
     };
@@ -131,13 +135,15 @@ export function useDictation(onPhrase: (text: string) => void): Dictation {
  * everything said before it in front; only there, and only when the result starts with all the
  * earlier ones, is that part cut. Elsewhere "Buy milk" then "Buy milk for Mum" stay two phrases.
  */
-export function newWords(earlier: readonly (string | undefined)[], text: string, repeatsEarlier: boolean): string {
+export function newWords(lastResult: string | undefined, heardSoFar: readonly string[], text: string, repeatsEarlier: boolean): string {
   const tidy = (t: string) => t.trim().replace(/\s+/g, ' ');
   const said = tidy(text);
   if (!repeatsEarlier) return said;
-  const before = tidy(earlier.filter(Boolean).join(' '));
-  if (!before) return said;
-  return said.toLowerCase().startsWith(before.toLowerCase()) ? said.slice(before.length).trim() : said;
+  // The earlier speech may come back as the last result as sent, or as the phrases heard so far.
+  const prefix = [tidy(lastResult ?? ''), tidy(heardSoFar.join(' '))]
+    .filter((p) => p && said.toLowerCase().startsWith(p.toLowerCase()))
+    .sort((x, y) => y.length - x.length)[0];
+  return prefix ? said.slice(prefix.length).trim() : said;
 }
 
 const ABBREVIATIONS = /(?:^|\s)(?:dr|mr|mrs|ms|st|no|vs|etc)$/i;

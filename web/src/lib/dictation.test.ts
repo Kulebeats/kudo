@@ -26,12 +26,21 @@ describe('voice entry: phrases to task lines', () => {
 
 describe('voice entry: repeated results', () => {
   it('keeps phrases that share a start as separate phrases', () => {
-    expect(newWords(['Buy milk'], 'Buy milk for Mum', false)).toBe('Buy milk for Mum');
-    expect(newWords(['Buy milk'], 'Buy milk', false)).toBe('Buy milk');
+    expect(newWords('Buy milk', ['Buy milk'], 'Buy milk for Mum', false)).toBe('Buy milk for Mum');
+    expect(newWords('Buy milk', ['Buy milk'], 'Buy milk', false)).toBe('Buy milk');
   });
 
-  it('on Android, cuts only the earlier results repeated in front', () => {
-    expect(newWords(['buy milk', ' call the bank'], 'buy milk call the bank  pay rent', true)).toBe('pay rent');
-    expect(newWords(['buy milk', 'call the bank'], 'call mum', true)).toBe('call mum');
+  it('on Android, cuts cumulative results down to what is new, over several results', () => {
+    const results = ['buy milk', 'buy milk call the bank', 'buy milk  call the bank pay rent'];
+    const heard: string[] = [];
+    results.forEach((r, i) => heard.push(newWords(results[i - 1], heard, r, true)));
+    expect(heard).toEqual(['buy milk', 'call the bank', 'pay rent']);
+  });
+
+  it('on Android, also handles results that each hold one phrase', () => {
+    const results = ['buy milk', 'call the bank', 'call mum'];
+    const heard: string[] = [];
+    results.forEach((r, i) => heard.push(newWords(results[i - 1], heard, r, true)));
+    expect(heard).toEqual(['buy milk', 'call the bank', 'call mum']);
   });
 });
