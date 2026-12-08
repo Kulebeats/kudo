@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import type { CalendarEvent } from './calendar.js';
+import { checkFields, DEFAULTS, type TaskData } from './model.js';
+import { repeatFromGaps, suggestions, SUGGEST_RULES } from './suggest.js';
+
+const DAY = 86_400_000;
+const today = '2026-12-08';
+const now = new Date(2026, 11, 8, 12).getTime();
+let n = 0;
+const task = (over: Partial<TaskData>) => ({ ...DEFAULTS.task(now), id: `t${n++}`, title: 'Something', ...over });
+const ev = (over: Partial<CalendarEvent>): CalendarEvent => ({
+  id: 'e',
+  calendarId: 'c',
+  title: 'Event',
+  startDay: '2026-12-10',
+  endDay: '2026-12-10',
+  start: '10:00',
+  end: '11:00',
+  location: null,
+  ...over,
+});
+const prefs: { tripsHandled: string[]; dismissed: string[]; muted: string[] } = { tripsHandled: [], dismissed: [], muted: [] };
+const run = (tasks: ReturnType<typeof task>[], events: CalendarEvent[] = [], p = prefs) => suggestions({ tasks, events, today, prefs: p, now });
+
+describe('suggestions', () => {
+  it('flags a deadline in three days that is not planned before it', () => {
+    const late = task({ title: 'Send the form', deadline: '2026-12-10', day: '2026-12-12' });
+    const fine = task({ deadline: '2026-12-10', day: '2026-12-09' });
+    const far = task({ deadline: '2026-12-20' });
+    const backlog = task({ deadline: '2026-12-09', backlog: true });
+    const got = run([late, fine, far, backlog]).filter((s) => s.rule === 'deadline');
+    expect(got.map((s) => s.key)).toEqual([`deadline:${late.id}:2026-12-10`, `deadline:${backlog.id}:2026-12-09`]);
+    expect(got[1]!.why).toBe('Due tomorrow. It’s in the backlog.');
+  });
+
+  it('offers a trip and a get-ready task for events that need one', () => {
+    const got = run([task({ title: 'Get ready for Budget review' })], [
+      ev({ id: 'trip', title: 'Holiday', startDay: '2026-12-20', endDay: '2026-12-27', start: null, end: null }),
+      ev({ id: 'm', title: 'Budget review' }),
+      ev({ id: 'd', title: 'Dentist', startDay: '2026-12-11', endDay: '2026-12-11', start: '14:30' }),
+      ev({ id: 'lunch', title: 'Lunch' }),
+      ev({ id: 'today', title: 'Interview', startDay: today, endDay: today }),
+    ]);
+    expect(got.map((s) => s.rule + ':' + (s.rule === 'trip' || s.rule === 'prep' ? s.event.id : ''))).toEqual(['trip:trip', 'prep:d']);
+    const prep = got[1]!;
+    expect(prep.rule === 'prep' && prep.title).toBe('Get ready for Dentist');
+  });
+
+  it('nudges tasks that keep waiting, but not ones in the backlog', () => {
+    const old = task({ day: '2026-11-30' });
+    const recent = task({ day: '2026-12-05' });
+    const undated = task({ createdAt: now - 22 * DAY });
+    const parked = task({ day: '2026-11-01', backlog: true });
+    const got = run([old, recent, undated, parked]).filter((s) => s.rule === 'stale');
+    expect(got.map((s) => s.key)).toEqual([`stale:${old.id}:2026-11-30`, `stale:${undated.id}:none`]);
+    expect(got[1]!.why).toContain('3 weeks');
+  });
+
+  it('suggests a repeat for a task finished twice before, once per title', () => {
+    const done = [task({ title: 'Water plants', done: true, doneAt: now - 14 * DAY }), task({ title: 'water plants ', done: true, doneAt: now - 7 * DAY })];
+    const got = run([...done, task({ title: 'Water plants' }), task({ title: 'Water plants' })]).filter((s) => s.rule === 'repeat');
+    expect(got).toHaveLength(1);
+    expect(got[0]!.rule === 'repeat' && got[0]!.repeat).toBe('weekly');
+    expect(run([...done, task({ title: 'Water plants', repeat: 'weekly' })]).filter((s) => s.rule === 'repeat')).toHaveLength(0);
+  });
+
+  it('leaves out what was turned down and rules switched off', () => {
+    const late = task({ deadline: '2026-12-09' });
+    const old = task({ day: '2026-11-20' });
+    expect(run([late, old], [], { ...prefs, dismissed: [`deadline:${late.id}:2026-12-09`] }).map((s) => s.rule)).toEqual(['stale']);
+    expect(run([late, old], [], { ...prefs, muted: ['stale'] }).map((s) => s.rule)).toEqual(['deadline']);
+  });
+
+  it('keeps keys short enough for synced prefs', () => {
+    const got = run([], [ev({ id: 'x'.repeat(295), title: 'Board meeting', startDay: '2026-12-10', endDay: '2026-12-10' })]);
+    expect(got[0]!.key.length).toBe(300);
+    expect(checkFields('prefs', { dismissed: [got[0]!.key] })).toBeUndefined();
+    expect(run([], [ev({ id: 'x'.repeat(295), title: 'Board meeting' })], { ...prefs, dismissed: [got[0]!.key] })).toHaveLength(0);
+  });
+
+  it('reads repeats from the gaps between finishes', () => {
+    expect(repeatFromGaps([0, DAY, 2 * DAY])).toBe('daily');
+    expect(repeatFromGaps([0, 7 * DAY, 15 * DAY])).toBe('weekly');
+    expect(repeatFromGaps([0, 30 * DAY, 61 * DAY])).toBe('monthly');
+  });
+
+  it('accepts exactly these rules in synced prefs', () => {
+    expect(checkFields('prefs', { muted: [...SUGGEST_RULES] })).toBeUndefined();
+    expect(checkFields('prefs', { muted: ['mail'] })).toBeDefined();
+  });
+});

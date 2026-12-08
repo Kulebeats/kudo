@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, DismissCircle16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
-import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, taskAlertMoment, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, taskAlertMoment, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData, dayInText } from '@kudo/shared';
 import {
   addStep,
   appendNotes,
@@ -314,7 +314,7 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
       {task.closed && (
         <div className="d-closed">
           <p>
-            Closed {task.closedAt ? dayLabel(toYmdLocal(task.closedAt), today).toLowerCase() : ''}
+            Closed {task.closedAt ? dayInText(toYmdLocal(task.closedAt), today) : ''}
             {task.closeReason ? `: ${CLOSE_REASON_TEXT[task.closeReason].toLowerCase()}` : ''}
             {task.closeNote ? `. “${task.closeNote}”` : ''}
           </p>
@@ -340,7 +340,7 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
       </div>
       <p className="cap d-meta">
         Added {new Date(task.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-        {task.done && task.doneAt ? `, finished ${dayLabel(toYmdLocal(task.doneAt), today).toLowerCase()}` : ''}
+        {task.done && task.doneAt ? `, finished ${dayInText(toYmdLocal(task.doneAt), today)}` : ''}
       </p>
     </div>
   );

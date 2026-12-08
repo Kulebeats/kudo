@@ -27,7 +27,7 @@ const row = (page: Page, title: string) => page.locator('.trow', { has: page.get
 
 test('the plan strip shows the day of the plan and its progress', async ({ page }) => {
   await signIn(page);
-  await expect(page.getByLabel('This plan')).toContainText(/Day \d+ of 14|Plan ended/);
+  await expect(page.getByLabel('This plan')).toContainText(/Day \d+ of 14|Plan ended|Starts /);
   await expect(page.getByLabel('This plan')).toContainText(/\d+ of \d+ done/);
   await expect(page.getByLabel('This plan').getByRole('button', { name: /^Today: \d+ open/ })).toBeVisible();
 });

@@ -10,6 +10,7 @@ import type { Route } from '../lib/routes';
 import { Components } from './Components';
 import { ListsScreen } from './ListsScreen';
 import { Settings } from './Settings';
+import { Suggested } from './Suggested';
 import { BacklogScreen, InsightsScreen, KindScreen, ListScreen, PlanScreen, SearchScreen, WrapUpScreen } from './TaskScreens';
 
 export interface Page {
@@ -82,12 +83,9 @@ export function pageFor(route: Route, d: PageData): Page {
     case 'suggested':
       return {
         title: 'Suggested',
-        back: '/settings',
-        body: (
-          <EmptyState title="No suggestions">
-            Quiet suggestions from mail, the calendar and stale tasks arrive in version 0.7. Nothing is added until you accept it.
-          </EmptyState>
-        ),
+        sub: 'Nothing is added until you accept it',
+        back: '/',
+        body: <Suggested tasks={d.tasks} kinds={d.kinds} today={d.today} />,
       };
     case 'search':
       return { title: 'Search', back: '/', body: <SearchScreen {...data} /> };

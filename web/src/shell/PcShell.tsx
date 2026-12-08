@@ -8,6 +8,7 @@ import { linkProps } from '../lib/router';
 import { useShortcuts } from '../lib/shortcuts';
 import { setThemePref, useTheme } from '../lib/theme';
 import type { Page } from '../screens/pages';
+import { useSuggestions } from '../data/suggest';
 
 const SIDE_KEY = 'kudo.sidebar';
 
@@ -50,6 +51,7 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
   useShortcuts();
   const [sideOpen, setSideOpen] = useState(readSide);
   const open = tasks.filter(isOpen);
+  const suggested = useSuggestions(tasks, today);
   const count = (pred: (t: Task) => boolean) => open.filter(pred).length || '';
 
   function toggleSide() {
@@ -60,7 +62,7 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
 
   const nav = [
     { path: '/', label: 'Plan', n: count((t) => !t.backlog && t.day !== null && t.day <= today) },
-    { path: '/suggested', label: 'Suggested', n: '' },
+    { path: '/suggested', label: 'Suggested', n: suggested.length || '' },
     { path: '/backlog', label: 'Backlog', n: count((t) => t.backlog) },
     { path: '/insights', label: 'Insights', n: '' },
     { path: '/connections', label: 'Connections', n: '' },

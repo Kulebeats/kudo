@@ -172,6 +172,7 @@ Done when: Kule's real calendar for the next two weeks shows correctly in KuDo, 
 - The stale-task nudge.
 - "View the email", "Stop suggesting these", and the page that lists what KuDo reads (19).
 - The Personal Finance app shown in Connections as "later".
+- Built 8 December 2026 without mail: rules over the tasks and the calendars, worked out on the device. Deadlines coming up, trips, getting ready for events, tasks that keep waiting, and tasks that come back. Turned-down suggestions and switched-off rules sync in prefs. Mail needs the Microsoft and Google sign-ins and moves to a later version.
 
 Done when: a week of Kule's real mail produces suggestions worth accepting, and none that add themselves.
 

@@ -49,6 +49,10 @@ export interface PrefsData {
   packingList: string;
   /** Trips already offered a packing list (added or turned down), as "event id@start day". */
   tripsHandled: string[];
+  /** Suggestions turned down, by key. */
+  dismissed: string[];
+  /** Suggestion rules switched off. */
+  muted: string[];
   deleted: boolean;
 }
 
@@ -180,6 +184,8 @@ export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
     deadlines: true,
     packingList: PACKING_LIST,
     tripsHandled: [],
+    dismissed: [],
+    muted: [],
     deleted: false,
   }),
 };
@@ -201,6 +207,10 @@ function isTimeZone(v: unknown): boolean {
   }
 }
 const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
+
+const keys = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 300);
+/** Kept here as well as in suggest.ts, so the model has no import from it. */
+const SUGGEST_RULE_IDS = ['deadline', 'trip', 'prep', 'stale', 'repeat'] as const;
 
 function isSteps(v: unknown): boolean {
   if (!Array.isArray(v) || v.length > 100) return false;
@@ -228,7 +238,9 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     eveningAt: isHm,
     deadlines: bool,
     packingList: text(2000),
-    tripsHandled: (v: unknown) => Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 300),
+    tripsHandled: keys(200),
+    dismissed: keys(500),
+    muted: (v: unknown) => Array.isArray(v) && v.length <= 10 && v.every((x) => typeof x === 'string' && (SUGGEST_RULE_IDS as readonly string[]).includes(x)),
     deleted: bool,
   },
   task: {
