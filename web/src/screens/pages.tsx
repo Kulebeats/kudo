@@ -1,3 +1,4 @@
+import { Connections } from './Connections';
 import type { ReactNode } from 'react';
 import type { TaskData } from '@kudo/shared';
 import { EmptyState } from '../components';
@@ -102,7 +103,7 @@ export function pageFor(route: Route, d: PageData): Page {
       return {
         title: 'Connections',
         back: '/settings',
-        body: <EmptyState title="No accounts connected">Outlook and Google calendars connect here from version 0.6. KuDo only reads them.</EmptyState>,
+        body: <Connections />,
       };
     case 'settings':
       return { title: 'Settings', back: '/', body: <Settings onSignOut={d.signOut} /> };

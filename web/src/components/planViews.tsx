@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from 'react';
 import { ChevronLeft20Regular, ChevronRight20Regular } from '@fluentui/react-icons';
-import { dayLabel, fromYmd, planDays, planEnd, rolledFrom, stepProgress, type PlanData } from '@kudo/shared';
+import { dayLabel, fromYmd, onDay, planDays, planEnd, rolledFrom, stepProgress, type CalendarEvent, type PlanData } from '@kudo/shared';
 import { setDone, updateTask } from '../data/actions';
 import type { Kind, Task } from '../data/hooks';
 import { linger, unlinger, useLinger } from '../data/linger';
@@ -8,6 +8,7 @@ import { openTask } from '../lib/router';
 import { IconButton, KindRing, Segmented, Tick } from './index';
 import { ByKind, colourOf, TaskGroup, type Lookup } from './tasks';
 import { planWeeks, tasksForDay } from './planDays';
+import { DayEvents } from './events';
 
 export type PlanView = 'list' | 'week' | 'calendar';
 
@@ -87,6 +88,7 @@ function TaskChip({ task, look }: { task: Task; look: Lookup }) {
       className={task.done ? 'wchip done' : 'wchip'}
       draggable={!task.done}
       data-task={task.id}
+      title={(task.kindId && look.kinds.get(task.kindId)?.name) || undefined}
       onDragStart={(e) => {
         dragging = task.id;
         e.dataTransfer.setData('text/plain', task.id);
@@ -112,9 +114,11 @@ function DayColumn({
   all,
   look,
   plan,
+  events,
   compact,
 }: {
   day: string;
+  events: readonly CalendarEvent[];
   tasks: readonly Task[];
   all: readonly Task[];
   look: Lookup;
@@ -159,10 +163,11 @@ function DayColumn({
         {day === today && <span className="dcol-today">Today</span>}
       </h3>
       <div className="dcol-body">
+        <DayEvents events={events} day={day} compact={compact} />
         {tasks.map((t) => (
           <TaskChip key={t.id} task={t} look={look} />
         ))}
-        {tasks.length === 0 && !compact && !past && !weekend && <p className="dcol-empty">Nothing planned</p>}
+        {tasks.length === 0 && !compact && !past && !weekend && !events.some((e) => onDay(e, day)) && <p className="dcol-empty">Nothing planned</p>}
       </div>
     </section>
   );
@@ -201,8 +206,17 @@ function Unplanned({ tasks, kinds, look }: { tasks: readonly Task[]; kinds: read
   );
 }
 
+interface ViewProps {
+  tasks: readonly Task[];
+  plan: PlanData;
+  look: Lookup;
+  kinds: readonly Kind[];
+  undated: readonly Task[];
+  events: readonly CalendarEvent[];
+}
+
 /** PC: one week of the plan as columns, with the weeks paged; the unplanned tasks wait below. */
-export function WeekView({ tasks, plan, look, kinds, undated }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; kinds: readonly Kind[]; undated: readonly Task[] }) {
+export function WeekView({ tasks, plan, look, kinds, undated, events }: ViewProps) {
   const weeks = planWeeks(plan, look.today);
   const lingering = new Set(useLinger().keys());
   const current = Math.max(0, weeks.findIndex((w) => w.includes(look.today)));
@@ -227,7 +241,7 @@ export function WeekView({ tasks, plan, look, kinds, undated }: { tasks: readonl
         </div>
         <div className="dgrid week-grid">
           {days.map((d) => (
-            <DayColumn key={d} day={d} tasks={tasksForDay(tasks, d, look.today, lingering)} all={tasks} look={look} plan={plan} />
+            <DayColumn key={d} day={d} tasks={tasksForDay(tasks, d, look.today, lingering)} all={tasks} look={look} plan={plan} events={events} />
           ))}
         </div>
       </section>
@@ -237,7 +251,7 @@ export function WeekView({ tasks, plan, look, kinds, undated }: { tasks: readonl
 }
 
 /** PC: the whole plan at once, a row per week. */
-export function CalendarView({ tasks, plan, look, kinds, undated }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; kinds: readonly Kind[]; undated: readonly Task[] }) {
+export function CalendarView({ tasks, plan, look, kinds, undated, events }: ViewProps) {
   const lingering = new Set(useLinger().keys());
   const weeks = planWeeks(plan, look.today);
   const days = planDays(plan);
@@ -252,7 +266,7 @@ export function CalendarView({ tasks, plan, look, kinds, undated }: { tasks: rea
         {weeks.map((w) => (
           <div key={w[0]} className="dgrid cal-row">
             {w.map((d) => (
-              <DayColumn key={d} day={d} tasks={tasksForDay(tasks, d, look.today, lingering)} all={tasks} look={look} plan={plan} compact />
+              <DayColumn key={d} day={d} tasks={tasksForDay(tasks, d, look.today, lingering)} all={tasks} look={look} plan={plan} events={events} compact />
             ))}
           </div>
         ))}
@@ -263,7 +277,7 @@ export function CalendarView({ tasks, plan, look, kinds, undated }: { tasks: rea
 }
 
 /** Phone: a two-week grid with a ring per task; tapping a day lists it below. */
-export function PhoneCalendar({ tasks, plan, look, kinds, undated }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; kinds: readonly Kind[]; undated: readonly Task[] }) {
+export function PhoneCalendar({ tasks, plan, look, kinds, undated, events }: ViewProps) {
   const { today } = look;
   const phases = useLinger();
   const lingering = new Set(phases.keys());
@@ -283,6 +297,7 @@ export function PhoneCalendar({ tasks, plan, look, kinds, undated }: { tasks: re
         <div className="pcal-grid">
           {weeks.flat().map((d) => {
             const open = tasksForDay(tasks, d, today, lingering).filter((t) => !t.done);
+            const busy = events.filter((e) => onDay(e, d)).length;
             const date = fromYmd(d);
             const cls = ['pcal-day', d === today && 'today', d < today && 'past', (d < plan.start || d > planEnd(plan)) && 'outside'].filter(Boolean).join(' ');
             return (
@@ -291,7 +306,7 @@ export function PhoneCalendar({ tasks, plan, look, kinds, undated }: { tasks: re
                 type="button"
                 className={cls}
                 aria-pressed={d === selected}
-                aria-label={`${dayLabel(d, today)}, ${shortDate(d)}: ${open.length} open`}
+                aria-label={`${dayLabel(d, today)}, ${shortDate(d)}: ${open.length} open${busy ? `, ${busy} on your calendar` : ''}`}
                 onClick={() => setPicked(d)}
               >
                 <span className="num">{date.getDate()}</span>
@@ -301,6 +316,7 @@ export function PhoneCalendar({ tasks, plan, look, kinds, undated }: { tasks: re
                   ))}
                   {open.length > 3 && <small className="num">+{open.length - 3}</small>}
                 </span>
+                {busy > 0 && <span className="pcal-busy" aria-hidden="true" />}
               </button>
             );
           })}
@@ -313,6 +329,7 @@ export function PhoneCalendar({ tasks, plan, look, kinds, undated }: { tasks: re
         hideDay={selected !== today}
         empty={selected < today ? 'Unfinished tasks from this day are on today.' : 'Nothing planned. Tap Pick day on a task below, or add one with this day.'}
       />
+      <DayEvents events={events} day={selected} title="On your calendar" />
       {undated.length > 0 && (
         <>
           <h2 className="h2 section-title">Not planned yet</h2>

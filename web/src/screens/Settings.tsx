@@ -9,7 +9,7 @@ import { setPlanStart, setPlanLength, setPrefs } from '../data/actions';
 import { usePlan, usePrefs } from '../data/hooks';
 import { usePush, type PushState } from '../lib/push';
 import { useToday } from '../lib/today';
-import { DEADLINE_WARNING_AT, PLAN_LENGTHS, dayLabel, isHm, planEnd } from '@kudo/shared';
+import { DEADLINE_WARNING_AT, PACKING_LIST, PLAN_LENGTHS, dayLabel, isHm, packingItems, planEnd } from '@kudo/shared';
 
 const THEMES: readonly { value: ThemePref; label: string }[] = [
   { value: 'light', label: 'Light' },
@@ -88,6 +88,7 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
       </section>
 
       <Reminders />
+      <Trips />
 
       {!isPhone && (
         <section className="section" aria-labelledby="set-keys">
@@ -274,6 +275,46 @@ function Reminders() {
       )}
       <p className="cap section-note">
         Reminders go to every device where they are turned on. Times are in {prefs.timeZone.replace(/_/g, ' ')} time.
+      </p>
+    </section>
+  );
+}
+
+/** The packing list a trip's packing task starts with. Saved when the box loses focus. */
+function Trips() {
+  const prefs = usePrefs();
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? prefs.packingList;
+  const save = (value: string) => {
+    setDraft(null);
+    const next = value.slice(0, 2000);
+    if (next !== prefs.packingList) void setPrefs({ packingList: next });
+  };
+  const items = packingItems(text).length;
+  return (
+    <section className="section" aria-labelledby="set-trips">
+      <h2 className="h2" id="set-trips">
+        Trips
+      </h2>
+      <label className="field-label" htmlFor="packing-list">
+        Packing list <span className="cap num">{items} {items === 1 ? 'item' : 'items'}</span>
+      </label>
+      <textarea
+        id="packing-list"
+        className="packing"
+        rows={9}
+        maxLength={2000}
+        value={text}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={(e) => save(e.target.value)}
+      />
+      <p className="cap section-note">
+        One item per line. When a trip is on a connected calendar, KuDo offers a packing task due the day before, with these items as its steps.{' '}
+        {prefs.packingList !== PACKING_LIST && (
+          <button type="button" className="link" onClick={() => save(PACKING_LIST)}>
+            Use the starter list
+          </button>
+        )}
       </p>
     </section>
   );

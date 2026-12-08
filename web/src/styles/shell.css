@@ -354,3 +354,30 @@
 .section .row:has(.row-note) {
   padding-top: 6px;
 }
+.row-note.late {
+  color: var(--now);
+}
+.cal-add {
+  display: grid;
+  gap: 6px;
+  margin-top: 24px;
+  max-width: 560px;
+}
+.cal-add-head {
+  margin: 0 0 4px;
+  font-size: var(--t14);
+  line-height: var(--l14);
+  font-weight: 600;
+}
+.cal-add label {
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text2);
+  margin-top: 6px;
+}
+.cal-add > div {
+  margin-top: 10px;
+}
+.cal-help p {
+  margin: 0 0 8px;
+}

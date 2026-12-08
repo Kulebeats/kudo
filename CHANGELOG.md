@@ -2,6 +2,16 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.7 Calendars
+
+- Connections lists the calendars KuDo reads. Add an Outlook or Google calendar by its private link (ICS); Connections says where to find it. Each calendar has a switch and Remove.
+- Events show in the plan: under Today in the List view, in each day of the Week and Calendar views on the PC, and on the phone as a mark on the day in Calendar and a list under the tapped day. Events can't be changed in KuDo.
+- Repeating events, moved and cancelled meetings, all-day and multi-day events and time zones are read correctly. Times show in the time zone set for reminders.
+- The server reads each calendar every 15 minutes. Devices keep the last events, so they show with no connection. The private link stays on the server.
+- When a trip is on the calendar within a month (an event over several days, or one called a trip, flight, holiday and so on), the plan offers a packing task due the day before you leave. "Add packing list" adds it, in Errands, with the packing list as its steps; "No thanks" turns it down. Each trip is offered once.
+- Settings, Trips: the packing list, one item per line. It starts with a short generic list.
+- On the PC, hovering over a task in the Week or Calendar view shows its kind.
+
 ## 0.6 Reminders
 
 - Notifications on the phone and the PC, even with KuDo closed. Turn them on per device in Settings, Reminders, and send yourself a test.

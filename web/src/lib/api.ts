@@ -1,4 +1,4 @@
-import type { ApiError, Health, Me } from '@kudo/shared';
+import type { ApiError, CalendarEventsResponse, CalendarInfo, Health, Me } from '@kudo/shared';
 
 export class HttpError extends Error {
   constructor(
@@ -44,4 +44,9 @@ export const api = {
   addPushDevice: (subscription: PushSubscriptionJSON) => call<void>('POST', '/push/devices', subscription),
   removePushDevice: (endpoint: string) => call<void>('POST', '/push/devices/remove', { endpoint }),
   testPush: (endpoint: string) => call<{ sent: number }>('POST', '/push/test', { endpoint }),
+  calendars: () => call<CalendarInfo[]>('GET', '/calendars'),
+  addCalendar: (name: string, url: string) => call<CalendarInfo>('POST', '/calendars', { name, url }),
+  updateCalendar: (id: string, fields: { enabled?: boolean; name?: string }) => call<CalendarInfo>('POST', `/calendars/${encodeURIComponent(id)}`, fields),
+  removeCalendar: (id: string) => call<void>('POST', `/calendars/${encodeURIComponent(id)}/remove`),
+  events: (from: string, to: string) => call<CalendarEventsResponse>('GET', `/calendar/events?from=${from}&to=${to}`),
 };

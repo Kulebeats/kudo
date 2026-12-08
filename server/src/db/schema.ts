@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 /** KuDo has one account. The table exists so the password is stored hashed, not in a settings file. */
 export const users = pgTable('users', {
@@ -79,3 +79,13 @@ export const pushSent = pgTable(
   },
   (t) => [index('push_sent_sent_at_idx').on(t.sentAt)],
 );
+
+/** Calendars KuDo reads by their private (ICS) link. The link is a secret: it never goes back to a device. */
+export const calendars = pgTable('calendars', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  url: text('url').notNull(),
+  source: text('source').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
