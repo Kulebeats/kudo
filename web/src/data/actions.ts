@@ -48,6 +48,12 @@ export async function startNextPlan(plan: PlanData, choices: readonly { task: Ta
 
 export async function setPlanLength(plan: PlanData, length: number): Promise<void> {
   await change('plan', PLAN_ID, { start: plan.start, length, deleted: false });
+  showToast({ text: `The plan now runs ${length} days`, undo: () => change('plan', PLAN_ID, { start: plan.start, length: plan.length, deleted: false }) });
+}
+
+export async function setPlanStart(plan: PlanData, start: string): Promise<void> {
+  await change('plan', PLAN_ID, { start, length: plan.length, deleted: false });
+  showToast({ text: 'Moved the plan’s start', undo: () => change('plan', PLAN_ID, { start: plan.start, length: plan.length, deleted: false }) });
 }
 
 /** Joins spoken words onto notes with a space, so dictation reads as one text. */

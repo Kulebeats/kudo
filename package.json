@@ -1,6 +1,6 @@
 {
   "name": "kudo",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "KuDo, a to-do app for phone and PC",

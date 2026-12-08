@@ -1313,3 +1313,84 @@ a.btn {
   gap: 16px;
   margin-top: 24px;
 }
+
+/* Search box */
+.search-box {
+  margin-bottom: 16px;
+}
+.search-box input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  font-size: max(var(--body), 16px);
+}
+.search-box input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.row input[type='date'] {
+  min-height: calc(var(--control) - 8px);
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--t14);
+}
+.keys .kbd {
+  margin-left: 4px;
+}
+
+/* Swipes on the phone and the right-click menu on the PC */
+.swipe {
+  position: relative;
+  touch-action: pan-y;
+}
+.swipe.right,
+.swipe.left {
+  background: var(--soft);
+}
+.swipe.right::before,
+.swipe.left::before {
+  content: attr(data-hint);
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--t14);
+  color: var(--accent);
+}
+.swipe.right::before {
+  left: 16px;
+}
+.swipe.left::before {
+  right: 16px;
+}
+.swipe-body {
+  position: relative;
+  background: var(--bg);
+}
+.ctx {
+  position: fixed;
+  z-index: 40;
+  min-width: 180px;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+.ctx button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  text-align: left;
+  font-size: var(--t14);
+}
+.ctx button:hover,
+.ctx button:focus-visible {
+  background: var(--surface2);
+}

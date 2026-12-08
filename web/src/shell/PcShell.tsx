@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { PanelLeftContract20Regular, PanelLeftExpand20Regular } from '@fluentui/react-icons';
-import { Fold, IconButton, KindRing, Wordmark } from '../components';
+import { PanelLeftContract20Regular, PanelLeftExpand20Regular, Search16Regular } from '@fluentui/react-icons';
+import { Fold, IconButton, Kbd, KindRing, Wordmark } from '../components';
 import { QuickAdd } from '../components/QuickAdd';
 import { SyncMark } from '../components/SyncMark';
 import { isOpen, type Kind, type List, type Task } from '../data/hooks';
 import { linkProps } from '../lib/router';
+import { useShortcuts } from '../lib/shortcuts';
 import { setThemePref, useTheme } from '../lib/theme';
 import type { Page } from '../screens/pages';
 
@@ -46,6 +47,7 @@ interface Props {
 
 export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
   const { theme } = useTheme();
+  useShortcuts();
   const [sideOpen, setSideOpen] = useState(readSide);
   const open = tasks.filter(isOpen);
   const count = (pred: (t: Task) => boolean) => open.filter(pred).length || '';
@@ -68,6 +70,11 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
     <div className="pc">
       <aside className={sideOpen ? 'side' : 'side hidden'} id="sidebar">
         <Wordmark />
+        <a className="nav search-link" {...linkProps('/search')}>
+          <Search16Regular />
+          <span className="label">Search</span>
+          <Kbd>Ctrl K</Kbd>
+        </a>
         <nav aria-label="Main">
           {nav.map((n) => (
             <NavLink key={n.path} path={n.path} current={path}>

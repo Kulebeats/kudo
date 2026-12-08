@@ -2,7 +2,15 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
-## 0.3 The plan (in progress)
+## 0.4 Offline and control
+
+- Search on the phone (an icon in the header) and on the PC (Search in the sidebar, Ctrl+K or /). It looks through titles, notes and steps, open tasks first.
+- PC keys: N goes to the add box, G then P, B, I or S opens the plan, backlog, Insights or Settings, and Esc closes details. Settings lists them.
+- Right-click a task on the PC for Open, Finish, Move to backlog and Delete. On the phone, swipe a task right to finish it or left to move it to the backlog.
+- Settings has a Plan section: the plan's length (7, 14, 21 or 28 days), the day it started, and a link to kinds and lists.
+- Offline use is tested: a task added with no connection stays on the device and is sent when the connection comes back.
+
+## 0.3 The plan
 
 - Voice entry: a mic button beside quick add on phone and PC. Each phrase becomes its own task line, "next task" starts another, and KuDo reads spoken lines like typed ones ("tomorrow at 3 p.m.", "hashtag groceries"). Nothing is added until you press Add. Task notes have a mic too. It uses the browser's own speech service (Chrome, Edge, Safari); where there is none, the button is hidden and the keyboard's mic still works.
 - "next mon" said on a Tuesday now means the coming Monday of next week, not the one after.
