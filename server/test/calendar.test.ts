@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { upcomingTrips } from '@kudo/shared';
 import { ensureAccount } from '../src/auth/account.js';
 import { createApp } from '../src/app.js';
-import { Calendars, parseIcs, readCalendarLink, type FetchText } from '../src/calendar.js';
+import { BadCalendar, Calendars, parseIcs, readCalendarLink, readCapped, type FetchText } from '../src/calendar.js';
 import type { Config } from '../src/config.js';
 import { connect, runMigrations, type Database } from '../src/db/client.js';
 
@@ -27,9 +27,41 @@ const DATABASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://kudo:kudo-loca
 const config: Config = { version: '0.0.0-test', port: 0, databaseUrl: DATABASE_URL, trustProxy: 0, webDir: '', initialPassword: PASSWORD, sessionDays: 180 };
 const window = { from: Date.UTC(2026, 10, 1), to: Date.UTC(2027, 1, 1) };
 
+describe('readCapped', () => {
+  const stream = (parts: string[]) =>
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        for (const p of parts) c.enqueue(new TextEncoder().encode(p));
+        c.close();
+      },
+    });
+  it('reads a body under the limit and stops on one over it', async () => {
+    await expect(readCapped(stream(['BEGIN:', 'VCALENDAR']), 100)).resolves.toBe('BEGIN:VCALENDAR');
+    await expect(readCapped(stream(['x'.repeat(60), 'x'.repeat(60)]), 100)).rejects.toBeInstanceOf(BadCalendar);
+  });
+});
+
 describe('parseIcs', () => {
   const events = parseIcs(OUTLOOK, 'c1', window, 'Africa/Lusaka');
   const titles = (day: string) => events.filter((e) => e.startDay <= day && e.endDay >= day).map((e) => `${e.start ?? 'all day'} ${e.title}`);
+
+  it('reaches today in a daily series that began years ago', () => {
+    const old = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Test//EN',
+      'BEGIN:VEVENT',
+      'UID:old-daily@test',
+      'DTSTART:20100104T070000Z',
+      'DTEND:20100104T071500Z',
+      'RRULE:FREQ=DAILY',
+      'SUMMARY:Morning check-in',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+    const got = parseIcs(old, 'c1', window, 'Africa/Lusaka');
+    expect(got.some((e) => e.startDay === '2026-12-08' && e.start === '09:00')).toBe(true);
+  });
 
   it('expands a weekly meeting, skipping excluded days and moving an exception', () => {
     expect(titles('2026-12-07')).toEqual(['09:00 Team stand-up']);

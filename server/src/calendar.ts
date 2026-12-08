@@ -26,10 +26,27 @@ export class BadCalendar extends Error {}
 export const fetchText: FetchText = async (url) => {
   const res = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'follow', headers: { Accept: 'text/calendar, */*' } });
   if (!res.ok) throw new BadCalendar(`The calendar answered ${res.status}.`);
-  const text = await res.text();
-  if (text.length > MAX_BYTES) throw new BadCalendar('The calendar is too large to read.');
-  return text;
+  return readCapped(res.body, MAX_BYTES);
 };
+
+/** Reads a body up to a size, and stops reading (rather than buffering it all) once it is past it. */
+export async function readCapped(body: ReadableStream<Uint8Array> | null, max: number): Promise<string> {
+  if (!body) return '';
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new BadCalendar('The calendar is too large to read.');
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 /** Accepts https:// and webcal:// links (webcal is https under another name). */
 export function readCalendarLink(raw: unknown): string {
@@ -113,10 +130,14 @@ export function parseIcs(text: string, calendarId: string, window: { from: numbe
     if (!e.startDate) continue;
     if (e.isRecurring()) {
       const it = e.iterator();
-      for (let n = 0, next = it.next(); next && n < 5000; n++, next = it.next()) {
+      // Only occurrences inside the window count toward the limit, so a series that began years
+      // ago still reaches today. The step limit only guards against a runaway rule.
+      let kept = 0;
+      for (let steps = 0, next = it.next(); next && kept < 5000 && steps < 200_000; steps++, next = it.next()) {
         if (next.toUnixTime() * 1000 > window.to) break;
         const d = e.getOccurrenceDetails(next);
         if ((d.endDate ?? d.startDate).toUnixTime() * 1000 < window.from) continue;
+        kept++;
         add(d.item, d.startDate, d.endDate, `${e.uid}:${d.recurrenceId.toString()}`);
       }
     } else {
