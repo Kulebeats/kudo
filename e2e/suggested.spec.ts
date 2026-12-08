@@ -84,7 +84,9 @@ test('Not now turns one down, and a rule can be switched off and on', async ({ p
   await expect(card(page, `Get ready for ${two}`)).toBeHidden();
   const rule = page.getByRole('switch', { name: 'Getting ready for events' });
   await expect(rule).not.toBeChecked();
+  const back = page.waitForResponse((r) => r.url().endsWith('/api/sync') && (r.request().postData() ?? '').includes('"muted":[]'));
   await rule.click();
+  await back;
   await expect(card(page, `Get ready for ${two}`)).toBeVisible();
   await expect(card(page, `Get ready for ${one}`)).toBeHidden();
 });
@@ -104,7 +106,7 @@ test('switching Trips off also hides the packing prompt on the plan', async ({ p
   await expect(prompt).toBeHidden();
   // Back on, for the other tests.
   await page.goto('/suggested');
-  const synced = page.waitForResponse((r) => r.url().endsWith('/api/sync') && r.request().method() === 'POST' && (r.request().postData() ?? '').includes('muted'));
+  const synced = page.waitForResponse((r) => r.url().endsWith('/api/sync') && r.request().method() === 'POST' && (r.request().postData() ?? '').includes('"muted":[]'));
   await page.getByRole('switch', { name: 'Trips' }).click();
   await expect(page.getByRole('switch', { name: 'Trips' })).toBeChecked();
   await synced;
