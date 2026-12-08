@@ -77,3 +77,24 @@ test('PC right-click menu moves a task to the backlog', async ({ page }, info) =
   await page.getByRole('menuitem', { name: 'Move to backlog' }).click();
   await expect(page.getByRole('status')).toContainText(`Moved “${title}” to the backlog`);
 });
+
+test('PC right-click menu stays on screen near the bottom-right corner', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'The right-click menu is for the PC');
+  await signIn(page);
+  const title = unique(info, 'Oil the hinges');
+  await add(page, `${title} today #errands`);
+  const row = page.getByRole('button', { name: `Open “${title}”` });
+  // Right-click as if the pointer were in the window's bottom-right corner.
+  await row.evaluate((el) =>
+    el.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: window.innerWidth - 4, clientY: window.innerHeight - 4 }),
+    ),
+  );
+  const size = page.viewportSize()!;
+  const menu = (await page.getByRole('menu').boundingBox())!;
+  expect(menu.x + menu.width).toBeLessThanOrEqual(size.width);
+  expect(menu.y + menu.height).toBeLessThanOrEqual(size.height);
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+});

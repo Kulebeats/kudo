@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { deleteTask, moveToBacklog, setDone } from '../data/actions';
 import type { Task } from '../data/hooks';
 import { linger } from '../data/linger';
@@ -14,7 +14,22 @@ export function RowGestures({ task, phone, children }: { task: Task; phone: bool
   const start = useRef<{ x: number; y: number } | null>(null);
   const [dx, setDx] = useState(0);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const active = !task.done && !task.closed;
+
+  // Keep the menu on screen: flip it above or left of the pointer when it would run past an edge.
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!menu || !el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const pad = 8;
+    let x = menu.x;
+    let y = menu.y;
+    if (x + width > window.innerWidth - pad) x = Math.max(pad, x - width);
+    if (y + height > window.innerHeight - pad) y = Math.max(pad, y - height);
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  }, [menu]);
 
   useEffect(() => {
     if (!menu) return;
@@ -79,7 +94,7 @@ export function RowGestures({ task, phone, children }: { task: Task; phone: bool
         {children}
       </div>
       {menu && (
-        <div className="ctx" role="menu" aria-label={`“${task.title}”`} style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
+        <div ref={menuRef} className="ctx" role="menu" aria-label={`“${task.title}”`} style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
           <button type="button" role="menuitem" onClick={run(() => openTask(task.id))}>
             Open
           </button>
