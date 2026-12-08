@@ -29,3 +29,4 @@ export * from './plan.js';
 export * from './reminders.js';
 export * from './calendar.js';
 export * from './suggest.js';
+export * from './insights.js';
