@@ -1,4 +1,4 @@
-import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayLabel, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayLabel, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, tripKey, type CalendarEvent, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task } from './hooks';
@@ -276,4 +276,39 @@ export async function updateList(list: List, fields: Partial<Omit<List, 'id'>>, 
 /** Changes reminder settings. They sync, so the server sends reminders by them. */
 export async function setPrefs(fields: Partial<PrefsData>): Promise<void> {
   await change('prefs', PREFS_ID, fields);
+}
+
+// ---- Trips ----
+
+function handled(prefs: PrefsData, key: string): string[] {
+  return [...prefs.tripsHandled.filter((k) => k !== key), key].slice(-200);
+}
+
+/** Adds a packing task for a trip on the calendar, with the packing list as its steps. */
+export async function addPackingList(trip: CalendarEvent, prefs: PrefsData, kinds: readonly Kind[], today: string): Promise<void> {
+  const errands = kinds.find((k) => k.id === 'errands') ?? null;
+  const title = `Pack for ${trip.title}`.slice(0, 500);
+  const id = await create('task', {
+    title,
+    kindId: errands?.id ?? null,
+    ...packingPlan(trip, today),
+    notes: `From your calendar: ${trip.title}, ${dayLabel(trip.startDay, today).toLowerCase()}.`,
+    steps: packingItems(prefs.packingList).map((s) => ({ id: newId(), title: s, done: false })),
+  });
+  const before = prefs.tripsHandled;
+  await setPrefs({ tripsHandled: handled(prefs, tripKey(trip)) });
+  showToast({
+    text: `Added ${quote(title)}`,
+    undo: async () => {
+      await change('task', id, { deleted: true });
+      await setPrefs({ tripsHandled: before });
+    },
+  });
+}
+
+/** Stops offering a packing list for this trip. */
+export async function skipTrip(trip: CalendarEvent, prefs: PrefsData): Promise<void> {
+  const before = prefs.tripsHandled;
+  await setPrefs({ tripsHandled: handled(prefs, tripKey(trip)) });
+  showToast({ text: `No packing list for ${quote(trip.title)}`, undo: () => setPrefs({ tripsHandled: before }) });
 }

@@ -5,6 +5,8 @@ import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, T
 import { usePlan, type Kind, type List, type Task } from '../data/hooks';
 import { PlanStrip, WrapUp } from '../components/plan';
 import { CalendarView, PhoneCalendar, PlanViewSwitch, usePlanView, WeekView } from '../components/planViews';
+import { DayEvents, TripPrompt } from '../components/events';
+import { useEvents } from '../data/calendar';
 import { useIsPhone } from '../lib/useIsPhone';
 import { linkProps } from '../lib/router';
 
@@ -28,8 +30,15 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
   const days = [...new Set(later.map((t) => t.day!))];
   const phone = useIsPhone();
   const [view, setView] = usePlanView(phone);
+  const { events } = useEvents(today);
+  const trip = <TripPrompt events={events} today={today} kinds={kinds} />;
 
-  const strip = <PlanStrip tasks={tasks} plan={plan} look={look} />;
+  const strip = (
+    <>
+      <PlanStrip tasks={tasks} plan={plan} look={look} />
+      {trip}
+    </>
+  );
   const views = <PlanViewSwitch view={view} phone={phone} onChange={setView} />;
   if (!tasks.some((t) => !t.backlog)) {
     return (
@@ -38,6 +47,7 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
         <EmptyState title="Today is clear">
           Add a task above. Try “call bank fri 3pm”, “pay school fees by thu” or “milk #groceries”.
         </EmptyState>
+        <DayEvents events={events} day={today} title="On your calendar today" />
       </>
     );
   }
@@ -47,8 +57,9 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
     return (
       <>
         <PlanStrip tasks={tasks} plan={plan} look={look} days={false} />
+        {trip}
         {views}
-        <Grid tasks={tasks} plan={plan} look={look} kinds={kinds} undated={undated} />
+        <Grid tasks={tasks} plan={plan} look={look} kinds={kinds} undated={undated} events={events} />
       </>
     );
   }
@@ -59,6 +70,7 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
       {views}
       <TableHead />
       <TaskGroup title="Today" tasks={daytime} look={look} empty="Nothing planned for today." hideDay={false} anchor={`day-${today}`} />
+      <DayEvents events={events} day={today} title="On your calendar today" />
       {evening.length > 0 && <TaskGroup title="This evening" tasks={evening} look={look} />}
       {days.map((d) => (
         <TaskGroup key={d} title={dayLabel(d, today)} tasks={later.filter((t) => t.day === d)} look={look} anchor={`day-${d}`} />

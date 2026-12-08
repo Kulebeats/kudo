@@ -2,13 +2,14 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import helmet from 'helmet';
-import type { ApiError, Health, Me } from '@kudo/shared';
+import { isYmd, type ApiError, type Health, type Me } from '@kudo/shared';
 import { findAccount } from './auth/account.js';
 import { verifyPassword } from './auth/password.js';
 import { FailureLimiter } from './auth/rateLimit.js';
 import { createSession, deleteSession, findSession, type SessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
+import { BadCalendar, Calendars, type FetchText } from './calendar.js';
 import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendToDevices, webPushSender, type Sender } from './push.js';
 import { BadSync, readSyncRequest, sync } from './sync.js';
 
@@ -33,8 +34,9 @@ function fail(res: Response, status: number, error: string): void {
   res.status(status).json({ error } satisfies ApiError);
 }
 
-export function createApp(config: Config, db: Db, options: { sender?: Sender } = {}) {
+export function createApp(config: Config, db: Db, options: { sender?: Sender; fetchCalendar?: FetchText; calendars?: Calendars } = {}) {
   const sender = options.sender ?? webPushSender;
+  const cals = options.calendars ?? new Calendars(db, options.fetchCalendar);
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -202,6 +204,47 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender } =
     );
     if (!sent) return fail(res, 404, 'This device is not signed up for notifications. Turn them on again.');
     res.json({ sent });
+  });
+
+  // Calendars, read by their private links. The links stay here; devices see names and events.
+  const calendarError = (res: Response, err: unknown) => {
+    if (err instanceof BadCalendar) return fail(res, 400, err.message);
+    throw err;
+  };
+
+  api.get('/calendars', requireSession, async (_req, res) => {
+    res.json(await cals.list());
+  });
+
+  api.post('/calendars', requireSession, async (req, res) => {
+    const body = (req.body ?? {}) as { name?: unknown; url?: unknown };
+    try {
+      res.status(201).json(await cals.add(body.name, body.url));
+    } catch (err) {
+      calendarError(res, err);
+    }
+  });
+
+  api.post('/calendars/:id', requireSession, async (req, res) => {
+    try {
+      const info = await cals.update(String(req.params.id), (req.body ?? {}) as { enabled?: unknown; name?: unknown });
+      if (!info) return fail(res, 404, 'No such calendar.');
+      res.json(info);
+    } catch (err) {
+      calendarError(res, err);
+    }
+  });
+
+  api.post('/calendars/:id/remove', requireSession, async (req, res) => {
+    await cals.remove(String(req.params.id));
+    res.status(204).end();
+  });
+
+  api.get('/calendar/events', requireSession, async (req, res) => {
+    const from = req.query.from;
+    const to = req.query.to;
+    if (!isYmd(from) || !isYmd(to) || from > to) return fail(res, 400, 'Give from and to as days.');
+    res.json(await cals.events(from, to));
   });
 
   api.use((_req, res) => fail(res, 404, 'Not found.'));

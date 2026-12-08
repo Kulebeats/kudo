@@ -160,6 +160,7 @@ Done when: an alert set for a given minute arrives on the locked phone and on th
 - The PC Calendar view and the phone Calendar view (two-week grid, multi-day bar, task rings).
 - The kind's name on hover in PC week columns (25).
 - The trip packing-list prompt and the packing list template.
+- Built 8 December 2026 without a Microsoft or Google sign-in: each calendar is added by its private ICS link, which Outlook and Google both offer. The server reads the link every 15 minutes, keeps it to itself and never sends it to a device. Mail still needs the sign-ins, so it waits for 0.8 or later. The packing list is a starter list edited in Settings.
 
 Done when: Kule's real calendar for the next two weeks shows correctly in KuDo, and switching an account off hides its events.
 

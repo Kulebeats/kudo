@@ -45,8 +45,25 @@ export interface PrefsData {
   eveningAt: string;
   /** A warning the day before a task's deadline. */
   deadlines: boolean;
+  /** The starting steps of a packing list, one item per line. */
+  packingList: string;
+  /** Trips already offered a packing list (added or turned down), as "event id@start day". */
+  tripsHandled: string[];
   deleted: boolean;
 }
+
+/** The starter packing list. Invented and generic; it is edited in Settings. */
+export const PACKING_LIST = [
+  'Passport and visa',
+  'Tickets and itinerary',
+  'Wallet, cards and some cash',
+  'Phone, charger and travel adapter',
+  'Laptop and charger',
+  'Medicines',
+  'Toiletries',
+  'Clothes for each day',
+  'Copies of documents',
+].join('\n');
 export const PREFS_ID = 'prefs';
 
 export interface Step {
@@ -161,6 +178,8 @@ export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
     evening: true,
     eveningAt: '19:00',
     deadlines: true,
+    packingList: PACKING_LIST,
+    tripsHandled: [],
     deleted: false,
   }),
 };
@@ -208,6 +227,8 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     evening: bool,
     eveningAt: isHm,
     deadlines: bool,
+    packingList: text(2000),
+    tripsHandled: (v: unknown) => Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 300),
     deleted: bool,
   },
   task: {
