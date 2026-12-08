@@ -1,4 +1,5 @@
 import { CLOSE_REASONS, CLOSE_REASON_TEXT, dayLabel } from '@kudo/shared';
+import { useState } from 'react';
 import { EmptyState, KindRing } from '../components';
 import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
 import { usePlan, type Kind, type List, type Task } from '../data/hooks';
@@ -176,4 +177,40 @@ export function InsightsScreen({ tasks, kinds }: ScreenData) {
 export function WrapUpScreen({ tasks, look }: ScreenData) {
   const plan = usePlan(look.today);
   return <WrapUp tasks={tasks} plan={plan} look={look} />;
+}
+
+/** Finds tasks by their title, notes or steps. Open ones first, then finished and closed. */
+export function SearchScreen({ tasks, look }: ScreenData) {
+  const [query, setQuery] = useState('');
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = words.length
+    ? tasks.filter((t) => {
+        const text = `${t.title} ${t.notes} ${t.steps.map((s) => s.title).join(' ')}`.toLowerCase();
+        return words.every((w) => text.includes(w));
+      })
+    : [];
+  const open = hits.filter((t) => !t.done && !t.closed).sort(byDayThenOrder);
+  const rest = hits.filter((t) => t.done || t.closed).sort((a, b) => (b.doneAt ?? b.closedAt ?? 0) - (a.doneAt ?? a.closedAt ?? 0));
+  return (
+    <>
+      <div className="search-box">
+        <label className="sr-only" htmlFor="search-input">
+          Search tasks
+        </label>
+        <input
+          id="search-input"
+          type="search"
+          autoFocus
+          autoComplete="off"
+          placeholder="Search titles, notes and steps"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && (query ? setQuery('') : history.back())}
+        />
+      </div>
+      {words.length > 0 && hits.length === 0 && <p className="group-empty">Nothing matches “{query.trim()}”.</p>}
+      {open.length > 0 && <TaskGroup title="Open" tasks={open.slice(0, 100)} count={open.length} look={look} />}
+      {rest.length > 0 && <TaskGroup title="Finished or closed" tasks={rest.slice(0, 50)} count={rest.length} look={look} defaultOpen={open.length === 0} />}
+    </>
+  );
 }

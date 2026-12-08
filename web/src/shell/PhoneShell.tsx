@@ -5,6 +5,7 @@ import {
   CalendarLtr24Regular,
   ChevronLeft20Regular,
   DataBarVertical24Regular,
+  Search20Regular,
   Settings20Regular,
   TextBulletList24Regular,
 } from '@fluentui/react-icons';
@@ -45,9 +46,14 @@ export function PhoneShell({ page, path, kinds, lists, today }: Props) {
             <h1 className="h1">{page.title}</h1>
           </div>
           {!page.back && (
-            <a className="icon-btn" aria-label="Settings" {...linkProps('/settings')}>
-              <Settings20Regular />
-            </a>
+            <span className="head-icons">
+              <a className="icon-btn" aria-label="Search" {...linkProps('/search')}>
+                <Search20Regular />
+              </a>
+              <a className="icon-btn" aria-label="Settings" {...linkProps('/settings')}>
+                <Settings20Regular />
+              </a>
+            </span>
           )}
         </header>
         <main className="phone-body enter">{page.body}</main>

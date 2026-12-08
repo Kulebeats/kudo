@@ -331,3 +331,16 @@
   padding: 4px 12px 0;
   color: var(--text3);
 }
+
+/* Search: a sidebar entry on the PC, an icon in the phone header */
+.search-link {
+  margin-bottom: 8px;
+  color: var(--text2);
+}
+.search-link .label {
+  flex: 1;
+}
+.head-icons {
+  display: flex;
+  gap: 4px;
+}
