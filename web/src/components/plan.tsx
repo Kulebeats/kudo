@@ -37,7 +37,8 @@ export function planProgress(tasks: readonly Task[], plan: PlanData): { done: nu
 }
 
 /** The plan's days in one strip: open tasks per day, today marked, a tap jumps to the day. */
-export function PlanStrip({ tasks, plan, look }: { tasks: readonly Task[]; plan: PlanData; look: Lookup }) {
+/** `days` off hides the strip of days, for views that already lay the days out. */
+export function PlanStrip({ tasks, plan, look, days = true }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; days?: boolean }) {
   const { today } = look;
   const { done, total } = planProgress(tasks, plan);
   const day = planDayNumber(plan, today);
@@ -59,29 +60,31 @@ export function PlanStrip({ tasks, plan, look }: { tasks: readonly Task[]; plan:
           Wrap up plan
         </a>
       </div>
-      <ol className="strip" style={{ gridTemplateColumns: `repeat(${Math.min(plan.length, 14)}, minmax(0, 1fr))` }}>
-        {planDays(plan).map((d) => {
-          const n = open(d);
-          const date = fromYmd(d);
-          return (
-            <li key={d} className={[d === today && 'today', d < today && 'past'].filter(Boolean).join(' ')}>
-              <button
-                type="button"
-                aria-label={`${dayLabel(d, today)}: ${n} open`}
-                onClick={() => document.getElementById(`day-${d}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-              >
-                <span className="cap">{WD[date.getDay()]}</span>
-                <span className="num">{date.getDate()}</span>
-                <span className="dots" aria-hidden="true">
-                  {Array.from({ length: Math.min(n, 3) }, (_, i) => (
-                    <i key={i} />
-                  ))}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      {days && (
+        <ol className="strip" style={{ gridTemplateColumns: `repeat(${Math.min(plan.length, 14)}, minmax(0, 1fr))` }}>
+          {planDays(plan).map((d) => {
+            const n = open(d);
+            const date = fromYmd(d);
+            return (
+              <li key={d} className={[d === today && 'today', d < today && 'past'].filter(Boolean).join(' ')}>
+                <button
+                  type="button"
+                  aria-label={`${dayLabel(d, today)}: ${n} open`}
+                  onClick={() => document.getElementById(`day-${d}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                >
+                  <span className="cap">{WD[date.getDay()]}</span>
+                  <span className="num">{date.getDate()}</span>
+                  <span className="dots" aria-hidden="true">
+                    {Array.from({ length: Math.min(n, 3) }, (_, i) => (
+                      <i key={i} />
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </section>
   );
 }

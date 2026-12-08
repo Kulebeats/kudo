@@ -14,6 +14,9 @@ import { linger, unlinger, useLinger } from "../data/linger";
 import { openTask } from "../lib/router";
 import { useIsPhone } from "../lib/useIsPhone";
 import { RowGestures } from "./rowGestures";
+import { byTimeThenOrder } from "./planDays";
+
+export { byTimeThenOrder };
 import { Button, Fold, KindRing, Panel, StepBlocks, Tick } from "./index";
 
 export interface Lookup {
@@ -48,13 +51,6 @@ export function useVisible(
   return tasks.filter((t) => filter(t) && (isOpen(t) || phases.has(t.id)));
 }
 
-export function byTimeThenOrder(a: Task, b: Task): number {
-  if (a.time && b.time)
-    return a.time.localeCompare(b.time) || a.order - b.order;
-  if (a.time) return -1;
-  if (b.time) return 1;
-  return a.order - b.order;
-}
 
 export function byDayThenOrder(a: Task, b: Task): number {
   if (a.day && b.day)

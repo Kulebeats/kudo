@@ -1394,3 +1394,230 @@ a.btn {
 .ctx button:focus-visible {
   background: var(--surface2);
 }
+
+/* Plan views: List | Week | Calendar on the PC, Day | Calendar on the phone */
+.view-switch {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 16px;
+}
+.week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.week-head .cap {
+  font-weight: 400;
+  margin-left: 6px;
+}
+.week-nav {
+  display: flex;
+  gap: 2px;
+}
+.dgrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.75fr));
+  column-gap: 16px;
+  min-width: 720px;
+}
+.week,
+.cal {
+  overflow-x: auto;
+}
+.cal-row + .cal-row {
+  margin-top: 8px;
+}
+.dcol {
+  min-height: 168px;
+  border-top: 1px solid var(--line2);
+  padding: 10px 8px 16px 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0 0 4px 4px;
+  transition: background 0.15s var(--ease);
+}
+.dcol.compact {
+  min-height: 112px;
+}
+.dcol.today {
+  border-top: 2px solid var(--text);
+  padding-top: 9px;
+}
+.dcol.over {
+  background: var(--soft);
+}
+.dcol.past .dcol-head,
+.dcol.past .dcol-head b,
+.dcol.outside .dcol-head,
+.dcol.outside .dcol-head b {
+  color: var(--text3);
+}
+.dcol-head {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  font-weight: 400;
+  color: var(--text2);
+}
+.dcol-head b {
+  font-size: var(--t20);
+  line-height: var(--l20);
+  font-weight: 600;
+  color: var(--text);
+}
+.dcol.compact .dcol-head b {
+  font-size: var(--t16);
+  line-height: var(--l16);
+}
+.dcol-today {
+  color: var(--text);
+  font-weight: 600;
+}
+.dcol-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dcol-empty {
+  margin: 0;
+  padding: 5px 0;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text3);
+}
+.wchip {
+  --tick: 14px;
+  --tick-box: 28px;
+  display: flex;
+  align-items: flex-start;
+  margin-left: -6px;
+  border-radius: 4px;
+  cursor: grab;
+  transition: background 0.15s var(--ease);
+  animation: fade 0.25s var(--ease) both;
+}
+.wchip:hover {
+  background: var(--surface2);
+}
+.wchip:active {
+  cursor: grabbing;
+}
+.wchip.done {
+  cursor: default;
+}
+.wchip-title {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 4px 5px 0;
+  text-align: left;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.wchip-title small {
+  display: block;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text2);
+}
+.wchip.done .wchip-title {
+  text-decoration: line-through;
+  color: var(--text3);
+}
+.unplanned {
+  margin-top: 40px;
+}
+.unplanned-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.unplanned-group {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.unplanned-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  font-weight: 600;
+  color: var(--text2);
+}
+.unplanned-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: 16px;
+  padding-left: 6px;
+}
+
+/* Phone calendar: a ring per open task, the picked day listed below */
+.pcal {
+  margin: 0 0 16px;
+}
+.pcal-head,
+.pcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.pcal-head {
+  padding-bottom: 4px;
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text3);
+  text-align: center;
+}
+.pcal-grid {
+  border-top: 1px solid var(--line);
+}
+.pcal-day {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: var(--t14);
+  line-height: var(--l14);
+}
+.pcal-day.past,
+.pcal-day.outside {
+  color: var(--text3);
+}
+.pcal-day.today .num {
+  color: var(--accent);
+  font-weight: 600;
+}
+.pcal-day[aria-pressed='true'] {
+  background: var(--soft);
+}
+.pcal-rings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  min-height: 12px;
+}
+.pcal-rings .ring {
+  width: 8px;
+  height: 8px;
+}
+.pcal-rings small {
+  font-size: 11px;
+  line-height: 12px;
+  color: var(--text2);
+}

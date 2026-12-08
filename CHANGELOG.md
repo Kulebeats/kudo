@@ -2,6 +2,13 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.5 Plan views
+
+- The Plan screen has a view switch. On the PC: List (as before), Week (one week of the plan as columns, with previous and next week) and Calendar (the whole plan, a row per week). On the phone: Day (as before) and Calendar (the plan's days in a grid with a ring per open task; tap a day to list it below).
+- On the PC, drag a task onto another day, or from "Not planned yet" onto a day. Past days don't take tasks.
+- A day shows its open and finished tasks; unfinished tasks from earlier days show on today.
+- Each device remembers its own view.
+
 ## 0.4 Offline and control
 
 - Search on the phone (an icon in the header) and on the PC (Search in the sidebar, Ctrl+K or /). It looks through titles, notes and steps, open tasks first.
