@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { deleteTask, moveToBacklog, setDone } from '../data/actions';
 import type { Task } from '../data/hooks';
 import { linger } from '../data/linger';
@@ -17,6 +18,7 @@ export function RowGestures({ task, phone, children }: { task: Task; phone: bool
   const menuRef = useRef<HTMLDivElement>(null);
   const active = !task.done && !task.closed;
 
+  // The menu is portalled to <body> so a view's fade-in transform can't shift it.
   // Keep the menu on screen: flip it above or left of the pointer when it would run past an edge.
   useLayoutEffect(() => {
     const el = menuRef.current;
@@ -93,31 +95,33 @@ export function RowGestures({ task, phone, children }: { task: Task; phone: bool
       <div className="swipe-body" style={dx ? { transform: `translateX(${dx}px)` } : undefined}>
         {children}
       </div>
-      {menu && (
-        <div ref={menuRef} className="ctx" role="menu" aria-label={`“${task.title}”`} style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
-          <button type="button" role="menuitem" onClick={run(() => openTask(task.id))}>
-            Open
-          </button>
-          {active && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={run(() => {
-                linger(task.id);
-                return setDone(task, true);
-              })}
-            >
-              Finish
+      {menu &&
+        createPortal(
+          <div ref={menuRef} className="ctx" role="menu" aria-label={`“${task.title}”`} style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
+            <button type="button" role="menuitem" onClick={run(() => openTask(task.id))}>
+              Open
             </button>
-          )}
-          <button type="button" role="menuitem" onClick={run(() => moveToBacklog(task, !task.backlog))}>
-            {task.backlog ? 'Move to the plan' : 'Move to backlog'}
-          </button>
-          <button type="button" role="menuitem" onClick={run(() => deleteTask(task))}>
-            Delete
-          </button>
-        </div>
-      )}
+            {active && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={run(() => {
+                  linger(task.id);
+                  return setDone(task, true);
+                })}
+              >
+                Finish
+              </button>
+            )}
+            <button type="button" role="menuitem" onClick={run(() => moveToBacklog(task, !task.backlog))}>
+              {task.backlog ? 'Move to the plan' : 'Move to backlog'}
+            </button>
+            <button type="button" role="menuitem" onClick={run(() => deleteTask(task))}>
+              Delete
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
