@@ -6,6 +6,9 @@ One entry per version, newest first. Scope for each version is in `docs/BUILD-PL
 
 - Voice entry: a mic button beside quick add on phone and PC. Each phrase becomes its own task line, "next task" starts another, and KuDo reads spoken lines like typed ones ("tomorrow at 3 p.m.", "hashtag groceries"). Nothing is added until you press Add. Task notes have a mic too. It uses the browser's own speech service (Chrome, Edge, Safari); where there is none, the button is hidden and the keyboard's mic still works.
 - "next mon" said on a Tuesday now means the coming Monday of next week, not the one after.
+- Close a task without doing it, with a reason: not needed any more, someone else did it, couldn't do it, or another reason, plus a few words if wanted. Closed tasks leave the plan, wait folded under "Closed" with a count per reason, and can be reopened.
+- Insights shows the first real figures: open, finished and closed tasks, why tasks were closed and closed tasks by kind.
+- Quick add reads "Follow up …" and "Chase …" as People.
 
 ## 0.2 Tasks
 

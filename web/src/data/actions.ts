@@ -1,4 +1,4 @@
-import { stepProgress, type Step, type TaskData } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, stepProgress, type CloseReason, type Step, type TaskData } from '@kudo/shared';
 import { change, changeWith, create, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task } from './hooks';
@@ -13,6 +13,30 @@ function quote(title: string): string {
 export async function updateTask(task: Pick<Task, 'id' | 'title'>, fields: Partial<TaskData>, text?: string): Promise<void> {
   const before = await change('task', task.id, fields);
   if (text) showToast({ text, undo: () => change('task', task.id, before) });
+}
+
+/** Closes a task without doing it. It leaves the plan, keeps its reason, and can be reopened. */
+export async function closeWithReason(task: Pick<Task, 'id' | 'title'>, reason: CloseReason, note: string): Promise<void> {
+  await updateTask(
+    task,
+    { closed: true, closedAt: Date.now(), closeReason: reason, closeNote: note.trim().slice(0, 500) },
+    `Closed ${quote(task.title)}: ${CLOSE_REASON_TEXT[reason].toLowerCase()}`,
+  );
+}
+
+export async function reopenTask(task: Pick<Task, 'id' | 'title'>): Promise<void> {
+  await updateTask(task, { closed: false, closedAt: null, closeReason: null, closeNote: '' }, `${quote(task.title)} is open again`);
+}
+
+/** Joins spoken words onto notes with a space, so dictation reads as one text. */
+export const joinNotes = (notes: string, words: string): string => {
+  const before = notes.replace(/\s+$/, '');
+  return (before ? `${before} ${words}` : words).slice(0, 20000);
+};
+
+/** Adds words to the notes as they are stored right now, so nothing saved just before is lost. */
+export async function appendNotes(taskId: string, words: string): Promise<void> {
+  await changeWith('task', taskId, (cur) => ({ notes: joinNotes(cur.notes, words) }));
 }
 
 export async function setDone(task: Task, done: boolean): Promise<void> {

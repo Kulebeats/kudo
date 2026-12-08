@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import type { TaskData } from '@kudo/shared';
 import { EmptyState } from '../components';
 import { makeLookup } from '../components/tasks';
-import type { Kind, List, Task } from '../data/hooks';
+import { isOpen, type Kind, type List, type Task } from '../data/hooks';
 import { longDay } from '../lib/dates';
 import { linkProps } from '../lib/router';
 import type { Route } from '../lib/routes';
 import { Components } from './Components';
 import { ListsScreen } from './ListsScreen';
 import { Settings } from './Settings';
-import { BacklogScreen, KindScreen, ListScreen, PlanScreen } from './TaskScreens';
+import { BacklogScreen, InsightsScreen, KindScreen, ListScreen, PlanScreen } from './TaskScreens';
 
 export interface Page {
   title: string;
@@ -31,7 +31,7 @@ export interface PageData {
 }
 
 function openCount(tasks: readonly Task[], pred: (t: Task) => boolean): number {
-  return tasks.filter((t) => !t.done && pred(t)).length;
+  return tasks.filter((t) => isOpen(t) && pred(t)).length;
 }
 
 export function pageFor(route: Route, d: PageData): Page {
@@ -91,7 +91,8 @@ export function pageFor(route: Route, d: PageData): Page {
     case 'insights':
       return {
         title: 'Insights',
-        body: <EmptyState title="Nothing to count yet">Figures for the current plan arrive in version 0.8.</EmptyState>,
+        sub: 'How tasks leave the list',
+        body: <InsightsScreen {...data} />,
       };
     case 'connections':
       return {

@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
-import { REMINDERS, REPEATS, dayLabel, stepProgress, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
+import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, DismissCircle16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
 import {
   addStep,
+  appendNotes,
+  closeWithReason,
   deleteStep,
   deleteTask,
   moveStep,
   moveToBacklog,
   renameStep,
+  reopenTask,
   setDone,
+  joinNotes,
   toggleStep,
   updateTask,
 } from '../data/actions';
@@ -40,8 +44,19 @@ export function findLinks(text: string): string[] {
 
 /** Saves a text field when it loses focus (or the panel closes), so typing does not create a change per letter. */
 function useDraft(value: string, save: (v: string) => void) {
-  const [draft, setDraft] = useState(value);
-  const [focused, setFocused] = useState(false);
+  const [draft, setDraftState] = useState(value);
+  const [focused, setFocusedState] = useState(false);
+  const isFocused = useRef(false);
+  const setFocused = (v: boolean) => {
+    isFocused.current = v;
+    setFocusedState(v);
+  };
+  // The draft as of the last change, read by callbacks that run before React renders again.
+  const latest = useRef(value);
+  const setDraft = (v: string) => {
+    latest.current = v;
+    setDraftState(v);
+  };
   const pending = useRef<{ draft: string; value: string; save: (v: string) => void } | null>(null);
   useEffect(
     () => () => {
@@ -50,7 +65,7 @@ function useDraft(value: string, save: (v: string) => void) {
     },
     [],
   );
-  return {
+  const props = {
     value: focused ? draft : value,
     onFocus: () => {
       setDraft(value);
@@ -66,6 +81,16 @@ function useDraft(value: string, save: (v: string) => void) {
       pending.current = null;
       if (draft !== value) save(draft);
     },
+  };
+  return {
+    props,
+    /** Adds to the draft while editing; several calls before a render all count. */
+    append: (words: string) => {
+      const next = joinNotes(latest.current, words);
+      setDraft(next);
+      pending.current = { draft: next, value, save };
+    },
+    isFocused: () => isFocused.current,
   };
 }
 
@@ -90,10 +115,12 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
   const title = useDraft(task.title, (v) => v.trim() && save({ title: v.trim() }, 'Renamed the task'));
   const notes = useDraft(task.notes, (v) => save({ notes: v }));
   const notesBox = useRef<HTMLTextAreaElement>(null);
-  // Spoken notes go into the box while it has focus, and are saved with it on leaving.
+  const [closing, setClosing] = useState(false);
+  // Spoken notes go into the box while it has focus and are saved with it on leaving. Words that
+  // arrive after it lost focus (the browser finishing a phrase) are added to the stored notes.
   const voice = useDictation((phrase) => {
-    const before = notes.value.replace(/\s+$/, '');
-    notes.onChange({ target: { value: before ? `${before} ${phrase}` : phrase } });
+    if (notes.isFocused()) notes.append(phrase);
+    else void appendNotes(task.id, phrase);
   });
   const [stepDraft, setStepDraft] = useState('');
   const stepInput = useRef<HTMLInputElement>(null);
@@ -108,13 +135,13 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
   }
 
   return (
-    <div className={task.done ? 'details done' : 'details'}>
+    <div className={task.done || task.closed ? 'details done' : 'details'}>
       <div className="d-title">
         <Tick token={kind?.colour ?? 'text3'} checked={task.done} label={task.done ? 'Mark not done' : 'Finish task'} onChange={(d) => void setDone(task, d)} />
         <label className="sr-only" htmlFor="d-title">
           Title
         </label>
-        <textarea id="d-title" rows={1} maxLength={500} {...title} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())} />
+        <textarea id="d-title" rows={1} maxLength={500} {...title.props} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.currentTarget.blur())} />
       </div>
 
       <div className="d-rows">
@@ -246,10 +273,10 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
           className="notes"
           maxLength={20000}
           placeholder="Anything worth keeping, links included"
-          {...notes}
+          {...notes.props}
           onBlur={() => {
             voice.stop();
-            notes.onBlur();
+            notes.props.onBlur();
           }}
         />
         {voice.listening && (
@@ -273,7 +300,23 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
         )}
       </section>
 
+      {task.closed && (
+        <div className="d-closed">
+          <p>
+            Closed {task.closedAt ? dayLabel(toYmdLocal(task.closedAt), today).toLowerCase() : ''}
+            {task.closeReason ? `: ${CLOSE_REASON_TEXT[task.closeReason].toLowerCase()}` : ''}
+            {task.closeNote ? `. “${task.closeNote}”` : ''}
+          </p>
+          <Button onClick={() => void reopenTask(task)}>Reopen</Button>
+        </div>
+      )}
+      {closing && <CloseForm task={task} onDone={() => setClosing(false)} />}
       <div className="d-actions">
+        {!task.done && !task.closed && !closing && (
+          <Button onClick={() => setClosing(true)}>
+            <DismissCircle16Regular /> Close…
+          </Button>
+        )}
         <Button onClick={() => void moveToBacklog(task, !task.backlog)}>{task.backlog ? 'Move to the plan' : 'Move to backlog'}</Button>
         <Button
           onClick={() => {
@@ -289,6 +332,50 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
         {task.done && task.doneAt ? `, finished ${dayLabel(toYmdLocal(task.doneAt), today).toLowerCase()}` : ''}
       </p>
     </div>
+  );
+}
+
+/** Close without doing: one reason, and a few words if wanted. */
+function CloseForm({ task, onDone }: { task: Task; onDone: () => void }) {
+  const [reason, setReason] = useState<CloseReason | null>(null);
+  const [note, setNote] = useState('');
+  return (
+    <form
+      className="close-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!reason) return;
+        void closeWithReason(task, reason, note);
+        onDone();
+      }}
+    >
+      <fieldset>
+        <legend className="h2">Why close it?</legend>
+        {CLOSE_REASONS.map((r) => (
+          <label key={r} className="close-reason">
+            <input type="radio" name="close-reason" value={r} checked={reason === r} onChange={() => setReason(r)} />
+            {CLOSE_REASON_TEXT[r]}
+          </label>
+        ))}
+      </fieldset>
+      <label className="sr-only" htmlFor="close-note">
+        A few words (optional)
+      </label>
+      <input
+        id="close-note"
+        type="text"
+        maxLength={500}
+        placeholder="A few words, if you like"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <div className="close-actions">
+        <Button type="submit" variant="primary" disabled={!reason}>
+          Close task
+        </Button>
+        <Button onClick={onDone}>Cancel</Button>
+      </div>
+    </form>
   );
 }
 
@@ -320,7 +407,7 @@ function StepRow({ task, index, colour }: { task: Task; index: number; colour: s
   return (
     <div className={step.done ? 'step done' : 'step'}>
       <Tick token={colour} checked={step.done} label={step.done ? `Mark step “${step.title}” not done` : `Finish step “${step.title}”`} onChange={() => void toggleStep(task, step.id)} />
-      <input type="text" aria-label={`Step ${index + 1}`} maxLength={500} {...title} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <input type="text" aria-label={`Step ${index + 1}`} maxLength={500} {...title.props} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       <span className="tools">
         <IconButton label="Move step up" disabled={index === 0} onClick={() => void moveStep(task, step.id, -1)}>
           <ArrowUp16Regular />

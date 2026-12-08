@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { addDays, dayLabel, fromYmd, stepProgress } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, addDays, dayLabel, fromYmd, stepProgress, type CloseReason } from '@kudo/shared';
 import { setDone, updateTask } from '../data/actions';
-import type { Kind, List, Task } from '../data/hooks';
+import { isOpen, type Kind, type List, type Task } from '../data/hooks';
 import { linger, unlinger, useLinger } from '../data/linger';
 import { openTask } from '../lib/router';
 import { useIsPhone } from '../lib/useIsPhone';
@@ -25,7 +25,7 @@ export function colourOf(task: Task, look: Lookup): string {
 /** Open tasks first in their order; ticked tasks still lingering stay where they were. */
 export function useVisible(tasks: readonly Task[], filter: (t: Task) => boolean): Task[] {
   const phases = useLinger();
-  return tasks.filter((t) => filter(t) && (!t.done || phases.has(t.id)));
+  return tasks.filter((t) => filter(t) && (isOpen(t) || phases.has(t.id)));
 }
 
 export function byTimeThenOrder(a: Task, b: Task): number {
@@ -56,8 +56,8 @@ export function TaskRow({ task, look, showPick, hideDay }: { task: Task; look: L
   const [picking, setPicking] = useState(false);
   const steps = stepProgress(task.steps);
   const list = task.listId ? look.lists.get(task.listId) : undefined;
-  const late = !task.done && task.day !== null && task.day < look.today;
-  const deadlineLate = !task.done && task.deadline !== null && task.deadline < look.today;
+  const late = isOpen(task) && task.day !== null && task.day < look.today;
+  const deadlineLate = isOpen(task) && task.deadline !== null && task.deadline < look.today;
   const afterDeadline = task.day && task.deadline && task.day > task.deadline;
 
   function toggle(done: boolean) {
@@ -68,9 +68,15 @@ export function TaskRow({ task, look, showPick, hideDay }: { task: Task; look: L
 
   const day = hideDay ? '' : dayText(task, look.today);
   return (
-    <div className={['trow', task.done && 'done', phase === 'leaving' && 'leaving'].filter(Boolean).join(' ')} data-task={task.id}>
+    <div className={['trow', task.done && 'done', task.closed && 'closed', phase === 'leaving' && 'leaving'].filter(Boolean).join(' ')} data-task={task.id}>
       <div className="row task">
-        <Tick token={colourOf(task, look)} checked={task.done} label={task.done ? `Mark “${task.title}” not done` : `Finish “${task.title}”`} onChange={toggle} />
+        {task.closed ? (
+          <span className="closed-mark" aria-hidden="true" style={{ color: `var(--${colourOf(task, look)})` }}>
+            <span />
+          </span>
+        ) : (
+          <Tick token={colourOf(task, look)} checked={task.done} label={task.done ? `Mark “${task.title}” not done` : `Finish “${task.title}”`} onChange={toggle} />
+        )}
         <button type="button" className="t-open" onClick={() => openTask(task.id)} aria-label={`Open “${task.title}”`}>
           <span className="t-main">
             <span className="t-title">
@@ -78,6 +84,12 @@ export function TaskRow({ task, look, showPick, hideDay }: { task: Task; look: L
               {list && <span className="t-list">{list.name}</span>}
             </span>
             <span className="t-meta">
+              {task.closed && task.closeReason && (
+                <span>
+                  Closed: {CLOSE_REASON_TEXT[task.closeReason].toLowerCase()}
+                  {task.closeNote ? `, “${task.closeNote}”` : ''}
+                </span>
+              )}
               {day && <span className={late ? 'late' : undefined}>{day}</span>}
               {task.deadline && <span className={deadlineLate || afterDeadline ? 'late' : undefined}>by {dayLabel(task.deadline, look.today)}</span>}
               {steps.total > 0 && (
@@ -220,6 +232,39 @@ export function ByKind({ tasks, look, kinds, showPick }: { tasks: readonly Task[
         ))}
     </>
   );
+}
+
+/** Closed tasks, newest first, folded away, with how many were closed for each reason. */
+export function Closed({ tasks, look }: { tasks: readonly Task[]; look: Lookup }) {
+  const closed = tasks
+    .filter((t) => t.closed && !t.done)
+    .sort((a, b) => (b.closedAt ?? 0) - (a.closedAt ?? 0));
+  if (!closed.length) return null;
+  return (
+    <TaskGroup
+      title={
+        <>
+          Closed
+          <span className="cap closed-why">{closeSummary(closed)}</span>
+        </>
+      }
+      count={closed.length}
+      tasks={closed.slice(0, 50)}
+      look={look}
+      hideDay
+      defaultOpen={false}
+    />
+  );
+}
+
+/** "3 not needed any more, 1 couldn’t do it", largest first. */
+export function closeSummary(closed: readonly Pick<Task, 'closeReason'>[]): string {
+  const counts = new Map<CloseReason, number>();
+  for (const t of closed) if (t.closeReason) counts.set(t.closeReason, (counts.get(t.closeReason) ?? 0) + 1);
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .map(([reason, n]) => `${n} ${CLOSE_REASON_TEXT[reason].toLowerCase()}`)
+    .join(', ');
 }
 
 /** Finished tasks, newest first, folded away. */
