@@ -19,6 +19,7 @@ describe('plan insights', () => {
     t({ backlog: true }),
     t({ closed: true, closedAt: at('2026-12-08'), closeReason: 'not-needed', kindId: 'people' }),
     t({ carried: 2, day: '2026-12-12' }),
+    t({ closed: true, closedAt: at('2026-12-09'), closeReason: 'could-not', backlog: true }), // closed from the backlog
   ];
   const got = planInsights(tasks, plan, '2026-12-11');
 

@@ -61,7 +61,8 @@ export function planInsights(all: readonly TaskLike[], plan: PlanData, today: Ym
   const inPlan = (ms: number | null) => ms !== null && dayOf(ms) >= plan.start && dayOf(ms) <= end;
   const live = all.filter((t) => !t.deleted);
   const done = live.filter((t) => t.done && inPlan(t.doneAt)).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
-  const closed = live.filter((t) => !t.done && t.closed && inPlan(t.closedAt));
+  // A task closed from the backlog never entered the plan.
+  const closed = live.filter((t) => !t.done && t.closed && !t.backlog && inPlan(t.closedAt));
   const open = live.filter((t) => !t.done && !t.closed && !t.backlog && (t.day === null || t.day <= end));
   const planned = [...done, ...open];
 
