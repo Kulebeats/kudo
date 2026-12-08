@@ -24,8 +24,21 @@ describe('quick add: days', () => {
     expect(p('gym on sunday')).toMatchObject({ title: 'Gym', day: '2026-12-13' });
   });
 
-  it('reads "next fri" as the Friday a week later', () => {
+  it('reads "next fri" as the Friday of next week', () => {
     expect(p('dentist next fri')).toMatchObject({ title: 'Dentist', day: '2026-12-18' });
+    // Said on Tuesday 8 December, "next mon" is the 14th, not the 21st.
+    const tue = { ...ctx, today: '2026-12-08' };
+    expect(parseQuickAdd('call dad next mon', tue).day).toBe('2026-12-14');
+    expect(parseQuickAdd('call dad next tue', tue).day).toBe('2026-12-15');
+    expect(parseQuickAdd('call dad next sun', tue).day).toBe('2026-12-20');
+  });
+
+  it('reads spoken forms from voice entry', () => {
+    expect(p('Buy eggs hashtag groceries')).toMatchObject({ title: 'Buy eggs', listId: 'groceries' });
+    expect(p('Call Dad hash tag people')).toMatchObject({ title: 'Call Dad', kindId: 'people' });
+    expect(p('Call the plumber tomorrow at 3 p.m.')).toMatchObject({ title: 'Call the plumber', day: '2026-12-08', time: '15:00' });
+    expect(p('Pay rent by Friday.')).toMatchObject({ title: 'Pay rent', deadline: '2026-12-11' });
+    expect(p('Call Dr. Banda on Friday at 9 a.m')).toMatchObject({ title: 'Call Dr. Banda', day: '2026-12-11', time: '09:00' });
   });
 
   it('reads today, tomorrow and "in N days"', () => {

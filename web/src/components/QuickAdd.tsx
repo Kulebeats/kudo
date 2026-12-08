@@ -1,9 +1,10 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Add20Regular } from '@fluentui/react-icons';
+import { Add20Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
 import { dayLabel, parseQuickAdd, splitLines, type Parsed, type TaskData } from '@kudo/shared';
 import { addTasks } from '../data/actions';
 import type { Kind, List } from '../data/hooks';
-import { Button, Kbd, KindRing } from './index';
+import { phraseToLines, useDictation } from '../lib/dictation';
+import { Button, IconButton, Kbd, KindRing } from './index';
 
 type Part = 'day' | 'time' | 'deadline' | 'evening' | 'repeat' | 'list';
 
@@ -38,6 +39,12 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
   const ref = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
 
+  // Each finished phrase goes on its own line, so several spoken tasks add one each.
+  const voice = useDictation((phrase) => {
+    const heard = phraseToLines(phrase);
+    if (heard.length) setDraft((d) => [d.replace(/\s+$/, ''), ...heard].filter(Boolean).join('\n'));
+  });
+
   const lines = useMemo(() => splitLines(draft), [draft]);
   const ctx = useMemo(() => ({ today, lists, kinds }), [today, lists, kinds]);
   const parsed: Parsed | null = lines.length === 1 ? parseQuickAdd(lines[0]!, ctx) : null;
@@ -68,6 +75,7 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
   async function submit() {
     const all = lines.map((l) => fieldsFrom(parseQuickAdd(l, ctx), lines.length === 1)).filter((f) => f.title.length > 0);
     if (!all.length) return;
+    voice.stop();
     reset();
     await addTasks(all, kinds);
     ref.current?.focus();
@@ -116,6 +124,17 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKey}
         />
+        {voice.supported && (
+          <IconButton
+            label={voice.listening ? 'Stop listening' : 'Speak tasks'}
+            aria-pressed={voice.listening}
+            className={voice.listening ? 'mic on' : 'mic'}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={voice.toggle}
+          >
+            {voice.listening ? <MicPulse20Filled /> : <Mic20Regular />}
+          </IconButton>
+        )}
         {draft.trim() ? (
           <Button variant="primary" onClick={() => void submit()}>
             {lines.length > 1 ? `Add ${lines.length}` : 'Add'}
@@ -126,6 +145,16 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
           </span>
         )}
       </div>
+      {voice.listening && (
+        <p className="readas cap heard" aria-live="polite">
+          {voice.interim ? `“${voice.interim}”` : 'Listening. Say “next task” between tasks, then tap the mic to stop.'}
+        </p>
+      )}
+      {voice.error && (
+        <p className="readas cap field-error" role="alert">
+          {voice.error}
+        </p>
+      )}
       {f && parsed?.title && (
         <div className="readas" id={hintId}>
           <span className="cap">Read as</span>

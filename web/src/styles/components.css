@@ -661,6 +661,44 @@ dialog.panel.sheet {
   margin-top: 4px;
   min-height: 34px;
 }
+/* Voice entry: the mic sits beside the box; while it listens it turns accent and breathes. */
+.qa .mic {
+  margin-top: 6px;
+}
+@media (max-width: 759.98px) {
+  .qa .mic {
+    margin-top: 0;
+  }
+}
+.d-notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.d-notes-head > .h2 {
+  margin: 0;
+}
+.mic.on {
+  color: var(--accent);
+  background: var(--soft);
+  animation: breathe 1.6s var(--ease) infinite alternate;
+}
+@keyframes breathe {
+  from {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  to {
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+.heard {
+  margin-top: 8px;
+  color: var(--text2);
+}
+.readas.heard {
+  margin-top: 0;
+}
 .qa .kbd {
   margin-top: 13px;
   margin-right: 8px;
