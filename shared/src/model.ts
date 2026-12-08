@@ -3,7 +3,7 @@ import { isHm, isYmd } from './dates.js';
 // Everything KuDo stores is a record: a kind, a list or a task. Each field syncs on its own,
 // and the latest change to a field wins. Deleting sets `deleted`, so the deletion syncs too.
 
-export type RecordType = 'kind' | 'list' | 'task' | 'plan';
+export type RecordType = 'kind' | 'list' | 'task' | 'plan' | 'prefs';
 
 /** Colours a kind can take. Each is a CSS token with a light and a dark value. */
 export const KIND_COLOURS = ['people', 'work', 'errands', 'slate', 'teal', 'gold'] as const;
@@ -30,6 +30,24 @@ export interface PlanData {
 }
 export const PLAN_ID = 'plan';
 export const PLAN_LENGTHS = [7, 14, 21, 28] as const;
+
+/** Settings that the server needs too (it sends the reminders). One record, id "prefs". */
+export interface PrefsData {
+  /** The IANA time zone reminders are reckoned in, taken from the device, e.g. "Africa/Lusaka". */
+  timeZone: string;
+  /** Alerts for tasks that have a reminder set. */
+  taskAlerts: boolean;
+  /** What is on today, what is late and where the plan stands, every morning. */
+  morning: boolean;
+  morningAt: string;
+  /** A nudge to look at tomorrow, every evening. */
+  evening: boolean;
+  eveningAt: string;
+  /** A warning the day before a task's deadline. */
+  deadlines: boolean;
+  deleted: boolean;
+}
+export const PREFS_ID = 'prefs';
 
 export interface Step {
   id: string;
@@ -89,9 +107,10 @@ export interface DataOf {
   list: ListData;
   task: TaskData;
   plan: PlanData;
+  prefs: PrefsData;
 }
 
-export type AnyData = KindData | ListData | TaskData | PlanData;
+export type AnyData = KindData | ListData | TaskData | PlanData | PrefsData;
 
 export interface StoredRecord<T extends RecordType = RecordType> {
   id: string;
@@ -134,6 +153,16 @@ export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
   list: () => ({ name: '', order: 0, deleted: false }),
   task: taskDefaults,
   plan: () => ({ start: '2026-01-05', length: 14, deleted: false }),
+  prefs: () => ({
+    timeZone: 'Africa/Lusaka',
+    taskAlerts: true,
+    morning: true,
+    morningAt: '07:45',
+    evening: true,
+    eveningAt: '19:00',
+    deadlines: true,
+    deleted: false,
+  }),
 };
 
 const text = (max: number) => (v: unknown) => typeof v === 'string' && v.length <= max;
@@ -142,6 +171,16 @@ const bool = (v: unknown) => typeof v === 'boolean';
 const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
 const nullable = (f: (v: unknown) => boolean) => (v: unknown) => v === null || f(v);
 const id = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+/** A time zone name the runtime knows, such as "Africa/Lusaka". */
+function isTimeZone(v: unknown): boolean {
+  if (typeof v !== 'string' || v.length === 0 || v.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(v)) return false;
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: v });
+    return true;
+  } catch {
+    return false;
+  }
+}
 const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
 
 function isSteps(v: unknown): boolean {
@@ -161,6 +200,16 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
   kind: { name: nonEmpty(60), colour: oneOf(KIND_COLOURS), order: num, deleted: bool },
   list: { name: nonEmpty(60), order: num, deleted: bool },
   plan: { start: isYmd, length: (v: unknown) => PLAN_LENGTHS.includes(v as 7), deleted: bool },
+  prefs: {
+    timeZone: isTimeZone,
+    taskAlerts: bool,
+    morning: bool,
+    morningAt: isHm,
+    evening: bool,
+    eveningAt: isHm,
+    deadlines: bool,
+    deleted: bool,
+  },
   task: {
     title: nonEmpty(500),
     kindId: nullable(id),
@@ -189,7 +238,7 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
 };
 
 export function isRecordType(v: unknown): v is RecordType {
-  return v === 'kind' || v === 'list' || v === 'task' || v === 'plan';
+  return v === 'kind' || v === 'list' || v === 'task' || v === 'plan' || v === 'prefs';
 }
 
 export function isRecordId(v: unknown): v is string {

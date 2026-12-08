@@ -3,6 +3,7 @@ import { deleteExpiredSessions } from './auth/sessions.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { connect, runMigrations, waitForDatabase } from './db/client.js';
+import { startReminders } from './push.js';
 
 const config = loadConfig();
 const { db, pool } = connect(config.databaseUrl);
@@ -18,11 +19,14 @@ await deleteExpiredSessions(db);
 const cleanup = setInterval(() => void deleteExpiredSessions(db).catch(console.error), 24 * 60 * 60 * 1000);
 cleanup.unref();
 
+const reminders = startReminders(db);
+
 const server = createApp(config, db).listen(config.port, () => {
   console.log(`KuDo ${config.version} is listening on port ${config.port}`);
 });
 
 function stop() {
+  reminders.stop();
   server.close(() => void pool.end().then(() => process.exit(0)));
   setTimeout(() => process.exit(1), 10_000).unref();
 }

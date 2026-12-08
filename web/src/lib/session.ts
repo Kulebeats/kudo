@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Me } from '@kudo/shared';
+import { forgetPushHere } from './push';
 import { api, HttpError } from './api';
 
 export type Session =
@@ -32,6 +33,8 @@ export function useSession() {
   }, []);
 
   const signOut = useCallback(async () => {
+    // The server forgets this device's notifications with the session; the browser forgets them too.
+    await forgetPushHere().catch(() => undefined);
     await api.logout();
     setSession({ state: 'signedOut' });
   }, []);

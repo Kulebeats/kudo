@@ -1,4 +1,4 @@
-import { CLOSE_REASON_TEXT, PLAN_ID, addDays, dayLabel, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayLabel, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task } from './hooks';
@@ -271,4 +271,9 @@ export async function addList(name: string, order: number): Promise<string> {
 export async function updateList(list: List, fields: Partial<Omit<List, 'id'>>, text: string): Promise<void> {
   const before = await change('list', list.id, fields);
   showToast({ text, undo: () => change('list', list.id, before) });
+}
+
+/** Changes reminder settings. They sync, so the server sends reminders by them. */
+export async function setPrefs(fields: Partial<PrefsData>): Promise<void> {
+  await change('prefs', PREFS_ID, fields);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, DismissCircle16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
-import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, taskAlertMoment, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData } from '@kudo/shared';
 import {
   addStep,
   appendNotes,
@@ -18,7 +18,7 @@ import {
 } from '../data/actions';
 import { useTask, type Kind, type List, type Task } from '../data/hooks';
 import { useDictation } from '../lib/dictation';
-import { closeTask } from '../lib/router';
+import { closeTask, linkProps } from '../lib/router';
 import { useIsPhone } from '../lib/useIsPhone';
 import { Button, IconButton, Panel, Tick } from './index';
 
@@ -29,6 +29,15 @@ const REPEAT_LABEL: Record<Repeat, string> = {
   monthly: 'Every month',
   yearly: 'Every year',
 };
+
+/** When the reminder will go off, in words. */
+function reminderText(task: Pick<TaskData, 'day' | 'time' | 'evening' | 'reminder'>, today: string): string {
+  const m = taskAlertMoment(task);
+  if (!m) return 'A reminder needs a day.';
+  const when = `${dayLabel(m.day, today)} at ${m.time}`;
+  return `${m.day < today ? 'The reminder time has passed' : 'Reminds you'}: ${when}.`;
+}
+
 const REMINDER_LABEL: Record<Reminder, string> = {
   none: 'None',
   'at-time': 'At the time',
@@ -201,10 +210,12 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
         </div>
       </div>
       {afterDeadline && <p className="d-warn">The planned day is after the deadline.</p>}
-      {(task.repeat || task.reminder !== 'none') && (
+      {task.reminder !== 'none' && (
         <p className="cap d-meta">
-          {task.repeat ? 'Repeating starts working in version 0.3. ' : ''}
-          {task.reminder !== 'none' ? 'Reminder alerts arrive in version 0.5.' : ''}
+          {reminderText(task, today)}{' '}
+          <a className="link" {...linkProps('/settings')}>
+            Reminder settings
+          </a>
         </p>
       )}
 

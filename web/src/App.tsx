@@ -5,6 +5,7 @@ import { useKinds, useLists, useTasks } from './data/hooks';
 import { clearDevice, startSync } from './data/store';
 import { matchRoute } from './lib/routes';
 import { usePath, useQueryParam } from './lib/router';
+import { registerExistingPush } from './lib/push';
 import { useSession } from './lib/session';
 import { useToday } from './lib/today';
 import { useIsPhone } from './lib/useIsPhone';
@@ -41,6 +42,7 @@ function SignedIn({ signOut, expired }: { signOut: () => Promise<void>; expired:
   const tasks = useTasks();
 
   useEffect(() => startSync(expired), [expired]);
+  useEffect(registerExistingPush, []);
 
   // The device database opens in a moment; the shell waits for it rather than flashing empty screens.
   if (!kinds || !lists || !tasks) return null;

@@ -39,6 +39,8 @@ export default defineConfig({
         // The API is never answered from the cache.
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // Reminders: the push and notification-tap handlers.
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

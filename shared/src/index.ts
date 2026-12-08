@@ -26,3 +26,4 @@ export * from './dates.js';
 export * from './model.js';
 export * from './quickAdd.js';
 export * from './plan.js';
+export * from './reminders.js';
