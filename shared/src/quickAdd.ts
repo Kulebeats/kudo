@@ -97,7 +97,7 @@ function timeFrom(hour: number, minute: number, meridiem: string | undefined): s
   return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-const PEOPLE_WORDS = /^(call|ring|phone|text|whatsapp|email|e-mail|message|msg|reply|ask|tell|meet|visit|thank|congratulate|invite|check in with|catch up with|follow up with)\b/i;
+const PEOPLE_WORDS = /^(call|ring|phone|text|whatsapp|email|e-mail|message|msg|reply|ask|tell|meet|visit|thank|congratulate|invite|check in with|catch up with|follow up|chase)\b/i;
 const ERRAND_WORDS = /^(buy|pick up|collect|pay|get|drop off|drop|return|post|fetch|order|book|renew|top up|withdraw|deposit|wash|clean|fix|repair|service|shop|groceries)\b/i;
 const WORK_WORDS = /^(draft|write|review|finish|prepare|present|submit|plan|update|analyse|analyze|report|design|edit|read|research|send the|schedule)\b/i;
 

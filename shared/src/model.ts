@@ -34,6 +34,16 @@ export type Repeat = (typeof REPEATS)[number];
 export const REMINDERS = ['none', 'at-time', '10-min', '1-hour', 'day-before'] as const;
 export type Reminder = (typeof REMINDERS)[number];
 
+/** Why a task was closed without being done. */
+export const CLOSE_REASONS = ['not-needed', 'someone-else', 'could-not', 'other'] as const;
+export type CloseReason = (typeof CLOSE_REASONS)[number];
+export const CLOSE_REASON_TEXT: Record<CloseReason, string> = {
+  'not-needed': 'Not needed any more',
+  'someone-else': 'Someone else did it',
+  'could-not': 'Couldn’t do it',
+  other: 'Other reason',
+};
+
 export interface TaskData {
   title: string;
   kindId: string | null;
@@ -50,6 +60,11 @@ export interface TaskData {
   steps: Step[];
   done: boolean;
   doneAt: number | null;
+  /** Closed without being done, with a reason. A closed task leaves the plan but is kept. */
+  closed: boolean;
+  closedAt: number | null;
+  closeReason: CloseReason | null;
+  closeNote: string;
   backlog: boolean;
   order: number;
   createdAt: number;
@@ -87,6 +102,10 @@ export function taskDefaults(now: number): TaskData {
     steps: [],
     done: false,
     doneAt: null,
+    closed: false,
+    closedAt: null,
+    closeReason: null,
+    closeNote: '',
     backlog: false,
     order: now,
     createdAt: now,
@@ -138,6 +157,10 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     steps: isSteps,
     done: bool,
     doneAt: nullable(num),
+    closed: bool,
+    closedAt: nullable(num),
+    closeReason: nullable(oneOf(CLOSE_REASONS)),
+    closeNote: text(500),
     backlog: bool,
     order: num,
     createdAt: num,

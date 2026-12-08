@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
-import type { KindData, ListData, StoredRecord, TaskData } from '@kudo/shared';
+import { taskDefaults, type KindData, type ListData, type StoredRecord, type TaskData } from '@kudo/shared';
 import { db, subscribeSync, syncStatus } from './store';
 
 export interface Kind extends KindData {
@@ -17,6 +17,14 @@ function flatten<T>(rows: StoredRecord[]): (T & { id: string })[] {
   return rows.map((r) => ({ ...(r.data as T), id: r.id }));
 }
 
+/** Tasks stored before a field existed get its starting value. */
+function withTaskDefaults(t: Task): Task {
+  return { ...taskDefaults(t.createdAt ?? 0), ...t };
+}
+
+/** Still to do: neither done nor closed. */
+export const isOpen = (t: Pick<TaskData, 'done' | 'closed'>): boolean => !t.done && !t.closed;
+
 const byOrder = (a: { order: number; name?: string }, b: { order: number; name?: string }) =>
   a.order - b.order || (a.name ?? '').localeCompare(b.name ?? '');
 
@@ -31,7 +39,11 @@ export function useLists(): List[] | undefined {
 
 /** Every task that is not deleted, done or not. */
 export function useTasks(): Task[] | undefined {
-  return useLiveQuery(async () => flatten<TaskData>(await db.records.where('type').equals('task').toArray()).filter((t) => !t.deleted));
+  return useLiveQuery(async () =>
+    flatten<TaskData>(await db.records.where('type').equals('task').toArray())
+      .map(withTaskDefaults)
+      .filter((t) => !t.deleted),
+  );
 }
 
 /** One task by id: `undefined` while loading, `null` when it does not exist (or was deleted). */
@@ -40,7 +52,7 @@ export function useTask(id: string | null): Task | null | undefined {
     if (!id) return { id, task: null };
     const r = await db.records.get(id);
     if (!r || r.type !== 'task' || (r.data as TaskData).deleted) return { id, task: null };
-    return { id, task: { ...(r.data as TaskData), id: r.id } };
+    return { id, task: withTaskDefaults({ ...(r.data as TaskData), id: r.id }) };
   }, [id]);
   // Right after the id changes, the previous answer is still around; it is not this task's answer.
   if (!result || result.id !== id) return undefined;

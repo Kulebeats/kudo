@@ -1080,3 +1080,125 @@ dialog.panel.screen {
     position: static;
   }
 }
+
+/* Closing a task without doing it */
+.closed-mark {
+  width: var(--tick-box);
+  height: var(--tick-box);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.closed-mark span {
+  width: var(--tick);
+  height: var(--tick);
+  border-radius: 50%;
+  border: 1.5px dashed currentColor;
+  opacity: 0.7;
+}
+.trow.closed .t-title {
+  color: var(--text3);
+}
+.group-head .closed-why {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.d-closed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line2);
+  border-bottom: 1px solid var(--line2);
+  color: var(--text2);
+}
+.close-form {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line2);
+}
+.close-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.close-form legend {
+  margin-bottom: 8px;
+}
+.close-reason {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--row);
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.close-reason input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.close-form input[type='text'] {
+  width: 100%;
+  min-height: var(--control);
+  margin-top: 12px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line2);
+  background: var(--surface);
+  font-size: max(var(--body), 16px);
+}
+.close-form input[type='text']:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.close-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Insights: plain figures and small tables, no colour ratings */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line2);
+  border-bottom: 1px solid var(--line2);
+}
+.figures dt {
+  font-size: var(--t12);
+  line-height: var(--l12);
+  color: var(--text2);
+}
+.figures dd {
+  margin: 4px 0 0;
+  font-size: var(--t28);
+  line-height: var(--l28);
+  font-weight: 600;
+}
+.stats {
+  width: 100%;
+  max-width: 560px;
+  border-collapse: collapse;
+}
+.stats th,
+.stats td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+.stats td {
+  width: 72px;
+  text-align: right;
+}
+.insights-foot {
+  margin-top: 24px;
+}

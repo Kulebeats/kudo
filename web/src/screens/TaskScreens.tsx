@@ -1,6 +1,6 @@
-import { dayLabel } from '@kudo/shared';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, dayLabel } from '@kudo/shared';
 import { EmptyState, KindRing } from '../components';
-import { byDayThenOrder, byTimeThenOrder, ByKind, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
+import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
 import type { Kind, List, Task } from '../data/hooks';
 import { linkProps } from '../lib/router';
 
@@ -45,6 +45,7 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
         </>
       )}
       <Finished tasks={tasks.filter((t) => !t.backlog)} look={look} />
+      <Closed tasks={tasks.filter((t) => !t.backlog)} look={look} />
     </>
   );
 }
@@ -59,6 +60,7 @@ export function BacklogScreen({ tasks, kinds, look }: ScreenData) {
       <TableHead />
       {open.length ? <ByKind tasks={open} look={look} kinds={kinds} /> : <EmptyState title="Nothing waiting">Everything in the backlog is finished.</EmptyState>}
       <Finished tasks={tasks.filter((t) => t.backlog)} look={look} />
+      <Closed tasks={tasks.filter((t) => t.backlog)} look={look} />
     </>
   );
 }
@@ -76,6 +78,7 @@ export function KindScreen({ tasks, look, kind }: ScreenData & { kind: Kind }) {
       <TaskGroup title={<><KindRing token={kind.colour} />In the plan</>} tasks={planned} look={look} empty="Nothing open." showPick />
       {backlog.length > 0 && <TaskGroup title="In the backlog" tasks={backlog} look={look} />}
       <Finished tasks={mine} look={look} />
+      <Closed tasks={mine} look={look} />
     </>
   );
 }
@@ -91,11 +94,74 @@ export function ListScreen({ tasks, look, list }: ScreenData & { list: List }) {
       <TableHead />
       <TaskGroup title={list.name} tasks={open} look={look} empty="Everything is ticked." />
       <Finished tasks={mine} look={look} />
+      <Closed tasks={mine} look={look} />
       <p className="cap section-note">
         <a className="link" {...linkProps('/lists')}>
           Rename or delete this list
         </a>
       </p>
     </>
+  );
+}
+
+/** The first real figures: how tasks leave the list, and why closed ones were closed. The full Insights come in 0.8. */
+export function InsightsScreen({ tasks, kinds }: ScreenData) {
+  const finished = tasks.filter((t) => t.done).length;
+  const closed = tasks.filter((t) => t.closed && !t.done);
+  const open = tasks.filter((t) => !t.done && !t.closed).length;
+  const byReason = CLOSE_REASONS.map((r) => ({ r, n: closed.filter((t) => t.closeReason === r).length })).filter((x) => x.n > 0);
+  const byKind = [...kinds.map((k) => ({ name: k.name, id: k.id as string | null })), { name: 'No kind', id: null }]
+    .map((k) => ({ ...k, n: closed.filter((t) => t.kindId === k.id || (k.id === null && !kinds.some((x) => x.id === t.kindId))).length }))
+    .filter((k) => k.n > 0);
+  return (
+    <div className="insights">
+      <dl className="figures">
+        <div>
+          <dt>Open</dt>
+          <dd className="num">{open}</dd>
+        </div>
+        <div>
+          <dt>Finished</dt>
+          <dd className="num">{finished}</dd>
+        </div>
+        <div>
+          <dt>Closed</dt>
+          <dd className="num">{closed.length}</dd>
+        </div>
+      </dl>
+      <h2 className="h2 section-title">Why tasks were closed</h2>
+      {closed.length === 0 ? (
+        <p className="group-empty">Nothing closed yet. Use “Close…” in a task to close it with a reason.</p>
+      ) : (
+        <table className="stats">
+          <tbody>
+            {byReason.map(({ r, n }) => (
+              <tr key={r}>
+                <th scope="row">{CLOSE_REASON_TEXT[r]}</th>
+                <td className="num">{n}</td>
+                <td className="num">{Math.round((n / closed.length) * 100)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {byKind.length > 0 && (
+        <>
+          <h2 className="h2 section-title">Closed by kind</h2>
+          <table className="stats">
+            <tbody>
+              {byKind.map((k) => (
+                <tr key={k.id ?? 'none'}>
+                  <th scope="row">{k.name}</th>
+                  <td className="num">{k.n}</td>
+                  <td className="num">{Math.round((k.n / closed.length) * 100)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      <p className="cap insights-foot">Counts every task in KuDo. Figures for each 14-day plan arrive in version 0.8.</p>
+    </div>
   );
 }

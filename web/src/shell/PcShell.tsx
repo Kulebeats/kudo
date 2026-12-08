@@ -3,7 +3,7 @@ import { PanelLeftContract20Regular, PanelLeftExpand20Regular } from '@fluentui/
 import { Fold, IconButton, KindRing, Wordmark } from '../components';
 import { QuickAdd } from '../components/QuickAdd';
 import { SyncMark } from '../components/SyncMark';
-import type { Kind, List, Task } from '../data/hooks';
+import { isOpen, type Kind, type List, type Task } from '../data/hooks';
 import { linkProps } from '../lib/router';
 import { setThemePref, useTheme } from '../lib/theme';
 import type { Page } from '../screens/pages';
@@ -47,7 +47,7 @@ interface Props {
 export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
   const { theme } = useTheme();
   const [sideOpen, setSideOpen] = useState(readSide);
-  const open = tasks.filter((t) => !t.done);
+  const open = tasks.filter(isOpen);
   const count = (pred: (t: Task) => boolean) => open.filter(pred).length || '';
 
   function toggleSide() {

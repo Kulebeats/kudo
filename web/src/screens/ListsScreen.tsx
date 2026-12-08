@@ -3,7 +3,7 @@ import { Add16Regular, ChevronRight16Regular, Delete16Regular } from '@fluentui/
 import { KIND_COLOURS, type KindColour } from '@kudo/shared';
 import { IconButton, KindRing } from '../components';
 import { addKind, addList, updateKind, updateList } from '../data/actions';
-import type { Kind, List, Task } from '../data/hooks';
+import { isOpen, type Kind, type List, type Task } from '../data/hooks';
 import { linkProps } from '../lib/router';
 
 const COLOUR_NAMES: Record<KindColour, string> = {
@@ -70,7 +70,7 @@ function AddRow({ label, onAdd }: { label: string; onAdd: (name: string) => void
 }
 
 export function ListsScreen({ kinds, lists, tasks }: { kinds: readonly Kind[]; lists: readonly List[]; tasks: readonly Task[] }) {
-  const openIn = (pred: (t: Task) => boolean) => tasks.filter((t) => !t.done && pred(t)).length;
+  const openIn = (pred: (t: Task) => boolean) => tasks.filter((t) => isOpen(t) && pred(t)).length;
   const nextOrder = (items: readonly { order: number }[]) => Math.max(0, ...items.map((i) => i.order)) + 1;
   return (
     <div className="narrow">

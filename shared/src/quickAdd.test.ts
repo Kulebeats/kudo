@@ -108,6 +108,8 @@ describe('quick add: lists and kinds', () => {
 
   it('guesses the kind from the first word and says it guessed', () => {
     expect(p('call bank fri')).toMatchObject({ kindId: 'people', kindGuessed: true });
+    expect(p('Follow up Enock')).toMatchObject({ kindId: 'people' });
+    expect(p('follow up on the quote')).toMatchObject({ kindId: 'people' });
     expect(p('buy bread')).toMatchObject({ kindId: 'errands' });
     expect(p('draft the budget')).toMatchObject({ kindId: 'work' });
     expect(p('think about holidays')).toMatchObject({ kindId: null, kindGuessed: false });
