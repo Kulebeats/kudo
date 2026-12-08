@@ -88,3 +88,24 @@ test('Not now turns one down, and a rule can be switched off and on', async ({ p
   await expect(card(page, `Get ready for ${two}`)).toBeVisible();
   await expect(card(page, `Get ready for ${one}`)).toBeHidden();
 });
+
+test('switching Trips off also hides the packing prompt on the plan', async ({ page }, info) => {
+  const trip = unique(info, 'Trip to the hills');
+  await stubEvents(page, [{ id: `h-${trip}`, title: trip, startDay: ymd(6), endDay: ymd(9), start: null, end: null }]);
+  await signIn(page);
+  const prompt = page.getByRole('complementary', { name: 'Trip on your calendar' });
+  await expect(prompt).toContainText(trip);
+  await page.goto('/suggested');
+  const rule = page.getByRole('switch', { name: 'Trips' });
+  await rule.click();
+  await expect(rule).not.toBeChecked();
+  await page.goto('/');
+  await expect(page.getByText(/to do today|Nothing left for today/).first()).toBeVisible();
+  await expect(prompt).toBeHidden();
+  // Back on, for the other tests.
+  await page.goto('/suggested');
+  const synced = page.waitForResponse((r) => r.url().endsWith('/api/sync') && r.request().method() === 'POST' && (r.request().postData() ?? '').includes('muted'));
+  await page.getByRole('switch', { name: 'Trips' }).click();
+  await expect(page.getByRole('switch', { name: 'Trips' })).toBeChecked();
+  await synced;
+});

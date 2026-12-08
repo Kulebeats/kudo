@@ -135,9 +135,12 @@ export async function moveToBacklog(task: Task, backlog: boolean): Promise<void>
   await updateTask(task, fields, backlog ? `Moved ${quote(task.title)} to the backlog` : `Moved ${quote(task.title)} to the plan`);
 }
 
-export async function addTask(fields: Partial<TaskData> & { title: string }, kinds: readonly Kind[]): Promise<string> {
+export async function addTask(fields: Partial<TaskData> & { title: string }, kinds: readonly Kind[], alsoUndo?: () => Promise<unknown>): Promise<string> {
   const id = await create('task', fields);
-  const undo = () => change('task', id, { deleted: true });
+  const undo = async () => {
+    await change('task', id, { deleted: true });
+    await alsoUndo?.();
+  };
   if (!fields.kindId && kinds.length) {
     // The one-tap kind question: the task is already saved, a tap files it.
     showToast({
@@ -343,8 +346,13 @@ export async function acceptSuggestion(s: Suggestion, prefs: PrefsData, kinds: r
       return addPackingList(s.event, prefs, kinds, today);
     case 'prep': {
       // Offered once: a finished get-ready task shouldn't bring the suggestion back.
-      await setPrefs({ dismissed: [...prefs.dismissed, s.key].slice(-500) });
-      await addTask({ title: s.title, ...packingPlan(s.event, today), notes: `From your calendar: ${s.event.title}, ${dayInText(s.event.startDay, today)} at ${s.event.start}.` }, kinds);
+      const before = prefs.dismissed;
+      await setPrefs({ dismissed: [...before, s.key].slice(-500) });
+      await addTask(
+        { title: s.title, ...packingPlan(s.event, today), notes: `From your calendar: ${s.event.title}, ${dayInText(s.event.startDay, today)} at ${s.event.start}.` },
+        kinds,
+        () => setPrefs({ dismissed: before }),
+      );
       return;
     }
   }

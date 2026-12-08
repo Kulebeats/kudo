@@ -71,6 +71,13 @@ describe('suggestions', () => {
     expect(run([late, old], [], { ...prefs, muted: ['stale'] }).map((s) => s.rule)).toEqual(['deadline']);
   });
 
+  it('keeps keys short enough for synced prefs', () => {
+    const got = run([], [ev({ id: 'x'.repeat(295), title: 'Board meeting', startDay: '2026-12-10', endDay: '2026-12-10' })]);
+    expect(got[0]!.key.length).toBe(300);
+    expect(checkFields('prefs', { dismissed: [got[0]!.key] })).toBeUndefined();
+    expect(run([], [ev({ id: 'x'.repeat(295), title: 'Board meeting' })], { ...prefs, dismissed: [got[0]!.key] })).toHaveLength(0);
+  });
+
   it('reads repeats from the gaps between finishes', () => {
     expect(repeatFromGaps([0, DAY, 2 * DAY])).toBe('daily');
     expect(repeatFromGaps([0, 7 * DAY, 15 * DAY])).toBe('weekly');

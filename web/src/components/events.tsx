@@ -43,7 +43,8 @@ export function DayEvents({ events, day, compact, title }: { events: readonly Ca
 /** A quiet offer when a trip is coming up: add a packing task due the day before. Adds nothing until accepted. */
 export function TripPrompt({ events, today, kinds }: { events: readonly CalendarEvent[]; today: string; kinds: readonly Kind[] }) {
   const prefs = usePrefs();
-  const trip = upcomingTrips(events, today, prefs.tripsHandled)[0];
+  // Switching Trips off on Suggested stops this prompt too.
+  const trip = prefs.muted.includes('trip') ? undefined : upcomingTrips(events, today, prefs.tripsHandled)[0];
   if (!trip) return null;
   return (
     <aside className="trip" aria-label="Trip on your calendar">

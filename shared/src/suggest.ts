@@ -108,7 +108,11 @@ export function suggestions(input: {
 
   const muted = new Set(prefs.muted);
   const dismissed = new Set(prefs.dismissed);
-  return out.filter((s) => !muted.has(s.rule) && !dismissed.has(s.key)).slice(0, 50);
+  // Keys are kept in synced prefs, which take up to 300 characters each.
+  return out
+    .map((s) => ({ ...s, key: s.key.slice(0, 300) }))
+    .filter((s) => !muted.has(s.rule) && !dismissed.has(s.key))
+    .slice(0, 50);
 }
 
 export const repeatWord = (r: Repeat): string => REPEAT_WORD[r];
