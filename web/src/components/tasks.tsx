@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CLOSE_REASON_TEXT, addDays, dayLabel, fromYmd, stepProgress, type CloseReason } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, addDays, dayLabel, fromYmd, rolledFrom, stepProgress, type CloseReason } from '@kudo/shared';
 import { setDone, updateTask } from '../data/actions';
 import { isOpen, type Kind, type List, type Task } from '../data/hooks';
 import { linger, unlinger, useLinger } from '../data/linger';
@@ -44,6 +44,9 @@ export function byDayThenOrder(a: Task, b: Task): number {
 
 function dayText(task: Task, today: string): string {
   if (!task.day) return '';
+  // A late task rolls over into today and says where it came from.
+  const rolled = rolledFrom(task, today);
+  if (rolled) return rolled;
   const label = dayLabel(task.day, today);
   if (task.time) return `${label} ${task.time}`;
   if (task.evening) return `${label} evening`;
@@ -179,10 +182,12 @@ export function TaskGroup(props: {
   hideDay?: boolean;
   empty?: string;
   defaultOpen?: boolean;
+  /** An id the plan strip jumps to. */
+  anchor?: string;
 }) {
   if (props.tasks.length === 0 && !props.empty) return null;
   return (
-    <section className="group">
+    <section className="group" id={props.anchor}>
       <Fold
         headClassName="fold-head group-head"
         defaultOpen={props.defaultOpen}

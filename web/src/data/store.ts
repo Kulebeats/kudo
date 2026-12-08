@@ -45,7 +45,8 @@ export async function changeWith<T extends RecordType>(
   await db.transaction('rw', db.records, db.outbox, async () => {
     const at = nextAt();
     const current = await db.records.get(id);
-    const data = (current?.data ?? DEFAULTS[type](at)) as unknown as Record<string, unknown>;
+    // Fields added in a later version are missing from older records: they read as their starting value.
+    const data = { ...DEFAULTS[type](at), ...(current?.data ?? {}) } as unknown as Record<string, unknown>;
     const fields = compute(data as unknown as DataOf[T]);
     if (!fields || Object.keys(fields).length === 0) return;
     const problem = checkFields(type, fields as Record<string, unknown>);

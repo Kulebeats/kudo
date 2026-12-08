@@ -9,6 +9,11 @@ One entry per version, newest first. Scope for each version is in `docs/BUILD-PL
 - Close a task without doing it, with a reason: not needed any more, someone else did it, couldn't do it, or another reason, plus a few words if wanted. Closed tasks leave the plan, wait folded under "Closed" with a count per reason, and can be reopened.
 - Insights shows the first real figures: open, finished and closed tasks, why tasks were closed and closed tasks by kind.
 - Quick add reads "Follow up …" and "Chase …" as People.
+- The plan: 14 days from Monday, with a strip of its days (open tasks per day, today marked, a tap jumps to the day), a progress ring and "5 of 16 done", and "Day 2 of 14".
+- Daily rollover: an open task whose day has passed shows in Today with "from Mon".
+- Repeats work: finishing a repeating task adds the next one on its next day (deadline moved the same distance), and Undo takes both back. A missed daily task comes back tomorrow, not in the past.
+- Adding the same title again and again offers to make it repeat.
+- The wrap-up: each open task gets Carry, Backlog or Drop (Backlog is suggested after two carries), then "Start the next plan", with one Undo for all of it.
 
 ## 0.2 Tasks
 

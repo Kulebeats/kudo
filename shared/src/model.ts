@@ -3,7 +3,7 @@ import { isHm, isYmd } from './dates.js';
 // Everything KuDo stores is a record: a kind, a list or a task. Each field syncs on its own,
 // and the latest change to a field wins. Deleting sets `deleted`, so the deletion syncs too.
 
-export type RecordType = 'kind' | 'list' | 'task';
+export type RecordType = 'kind' | 'list' | 'task' | 'plan';
 
 /** Colours a kind can take. Each is a CSS token with a light and a dark value. */
 export const KIND_COLOURS = ['people', 'work', 'errands', 'slate', 'teal', 'gold'] as const;
@@ -21,6 +21,15 @@ export interface ListData {
   order: number;
   deleted: boolean;
 }
+
+/** The running plan: a stretch of days, 14 by default. One record, id "plan". */
+export interface PlanData {
+  start: string;
+  length: number;
+  deleted: boolean;
+}
+export const PLAN_ID = 'plan';
+export const PLAN_LENGTHS = [7, 14, 21, 28] as const;
 
 export interface Step {
   id: string;
@@ -65,6 +74,10 @@ export interface TaskData {
   closedAt: number | null;
   closeReason: CloseReason | null;
   closeNote: string;
+  /** How many wrap-ups carried it into the next plan. After two, the wrap-up suggests the backlog. */
+  carried: number;
+  /** For a repeating task that is done: the copy made for its next day. */
+  nextId: string | null;
   backlog: boolean;
   order: number;
   createdAt: number;
@@ -75,9 +88,10 @@ export interface DataOf {
   kind: KindData;
   list: ListData;
   task: TaskData;
+  plan: PlanData;
 }
 
-export type AnyData = KindData | ListData | TaskData;
+export type AnyData = KindData | ListData | TaskData | PlanData;
 
 export interface StoredRecord<T extends RecordType = RecordType> {
   id: string;
@@ -106,6 +120,8 @@ export function taskDefaults(now: number): TaskData {
     closedAt: null,
     closeReason: null,
     closeNote: '',
+    carried: 0,
+    nextId: null,
     backlog: false,
     order: now,
     createdAt: now,
@@ -117,6 +133,7 @@ export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
   kind: () => ({ name: '', colour: 'slate', order: 0, deleted: false }),
   list: () => ({ name: '', order: 0, deleted: false }),
   task: taskDefaults,
+  plan: () => ({ start: '2026-01-05', length: 14, deleted: false }),
 };
 
 const text = (max: number) => (v: unknown) => typeof v === 'string' && v.length <= max;
@@ -143,6 +160,7 @@ function isSteps(v: unknown): boolean {
 const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boolean } } = {
   kind: { name: nonEmpty(60), colour: oneOf(KIND_COLOURS), order: num, deleted: bool },
   list: { name: nonEmpty(60), order: num, deleted: bool },
+  plan: { start: isYmd, length: (v: unknown) => PLAN_LENGTHS.includes(v as 7), deleted: bool },
   task: {
     title: nonEmpty(500),
     kindId: nullable(id),
@@ -161,6 +179,8 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     closedAt: nullable(num),
     closeReason: nullable(oneOf(CLOSE_REASONS)),
     closeNote: text(500),
+    carried: (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 1000,
+    nextId: nullable(id),
     backlog: bool,
     order: num,
     createdAt: num,
@@ -169,7 +189,7 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
 };
 
 export function isRecordType(v: unknown): v is RecordType {
-  return v === 'kind' || v === 'list' || v === 'task';
+  return v === 'kind' || v === 'list' || v === 'task' || v === 'plan';
 }
 
 export function isRecordId(v: unknown): v is string {

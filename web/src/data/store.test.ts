@@ -50,6 +50,14 @@ describe('the device-first store', () => {
     expect(before).toEqual({ title: 'Old', done: false });
   });
 
+  it('reads fields an older record lacks as their starting value, so Undo can put them back', async () => {
+    const old = { title: 'Older task', done: false } as unknown as TaskData;
+    await db.records.put({ id: 'old1', type: 'task', rev: 1, data: old });
+    const before = await change('task', 'old1', { carried: 1 });
+    expect(before).toEqual({ carried: 0 });
+    await expect(change('task', 'old1', before)).resolves.toEqual({ carried: 1 });
+  });
+
   it('keeps changes while offline and sends them once back', async () => {
     setTransport(async () => {
       throw new TypeError('Failed to fetch');

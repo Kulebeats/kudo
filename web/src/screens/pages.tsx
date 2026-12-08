@@ -9,7 +9,7 @@ import type { Route } from '../lib/routes';
 import { Components } from './Components';
 import { ListsScreen } from './ListsScreen';
 import { Settings } from './Settings';
-import { BacklogScreen, InsightsScreen, KindScreen, ListScreen, PlanScreen } from './TaskScreens';
+import { BacklogScreen, InsightsScreen, KindScreen, ListScreen, PlanScreen, WrapUpScreen } from './TaskScreens';
 
 export interface Page {
   title: string;
@@ -88,6 +88,8 @@ export function pageFor(route: Route, d: PageData): Page {
           </EmptyState>
         ),
       };
+    case 'wrapup':
+      return { title: 'Wrap up the plan', back: '/', body: <WrapUpScreen {...data} /> };
     case 'insights':
       return {
         title: 'Insights',
