@@ -1,7 +1,7 @@
 import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, mailTask, MAIL_PROVIDER_NAME, SUGGEST_RULE_TEXT, type CalendarEvent, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
-import type { Kind, List, Task } from './hooks';
+import type { Kind, List, Task, Template, View } from './hooks';
 
 // Every change the screens make goes through here, so each one gets its Undo.
 
@@ -120,6 +120,9 @@ function repeatCopy(t: TaskData): Partial<TaskData> & { title: string } {
     evening: t.evening,
     repeat: t.repeat,
     reminder: t.reminder,
+    important: t.important,
+    labels: t.labels,
+    sectionId: t.sectionId,
     notes: t.notes,
     steps: t.steps.map((s) => ({ ...s, id: newId(), done: false })),
   };
@@ -274,6 +277,72 @@ export async function addList(name: string, order: number): Promise<string> {
 export async function updateList(list: List, fields: Partial<Omit<List, 'id'>>, text: string): Promise<void> {
   const before = await change('list', list.id, fields);
   showToast({ text, undo: () => change('list', list.id, before) });
+}
+
+// ---- Sections ----
+
+export async function addSection(list: List, name: string): Promise<void> {
+  if (list.sections.length >= 30) return;
+  await updateList(list, { sections: [...list.sections, { id: newId(), name }] }, `Added the section ${quote(name)}`);
+}
+
+export async function renameSection(list: List, sectionId: string, name: string): Promise<void> {
+  await updateList(list, { sections: list.sections.map((s) => (s.id === sectionId ? { ...s, name } : s)) }, `Renamed the section to ${quote(name)}`);
+}
+
+/** Its tasks stay in the list, with no section. */
+export async function removeSection(list: List, sectionId: string): Promise<void> {
+  const name = list.sections.find((s) => s.id === sectionId)?.name ?? '';
+  await updateList(list, { sections: list.sections.filter((s) => s.id !== sectionId) }, `Removed the section ${quote(name)}. Its tasks stay in the list`);
+}
+
+export async function moveSection(list: List, sectionId: string, by: -1 | 1): Promise<void> {
+  const at = list.sections.findIndex((s) => s.id === sectionId);
+  const to = at + by;
+  if (at < 0 || to < 0 || to >= list.sections.length) return;
+  const next = [...list.sections];
+  [next[at], next[to]] = [next[to]!, next[at]!];
+  await updateList(list, { sections: next }, 'Moved the section');
+}
+
+// ---- Saved views and templates ----
+
+export async function addView(fields: Partial<Omit<View, 'id'>> & { name: string }): Promise<string> {
+  const id = await create('view', fields);
+  showToast({ text: `Saved the view ${quote(fields.name)}`, undo: () => change('view', id, { deleted: true }) });
+  return id;
+}
+
+export async function updateView(view: View, fields: Partial<Omit<View, 'id'>>, text: string): Promise<void> {
+  const before = await change('view', view.id, fields);
+  showToast({ text, undo: () => change('view', view.id, before) });
+}
+
+export async function addTemplate(fields: Partial<Omit<Template, 'id'>> & { name: string }): Promise<string> {
+  const id = await create('template', fields);
+  showToast({ text: `Added the template ${quote(fields.name)}`, undo: () => change('template', id, { deleted: true }) });
+  return id;
+}
+
+export async function updateTemplate(template: Template, fields: Partial<Omit<Template, 'id'>>, text?: string): Promise<void> {
+  const before = await change('template', template.id, fields);
+  if (text) showToast({ text, undo: () => change('template', template.id, before) });
+}
+
+/** Adds a template's lines: as one task with them as steps, or as one task each. Planned for today unless it goes to a list. */
+export async function applyTemplate(t: Template, today: string, listId: string | null = t.listId): Promise<void> {
+  const items = packingItems(t.items);
+  const base = { kindId: t.kindId, listId, day: listId ? null : today };
+  const ids: string[] = [];
+  if (t.asSteps || !items.length) {
+    ids.push(await create('task', { ...base, title: t.name, steps: items.map((s) => ({ id: newId(), title: s, done: false })) }));
+  } else {
+    for (const title of items) ids.push(await create('task', { ...base, title: title.slice(0, 500) }));
+  }
+  showToast({
+    text: ids.length === 1 ? `Added ${quote(t.name)}` : `Added ${ids.length} tasks from ${quote(t.name)}`,
+    undo: () => Promise.all(ids.map((id) => change('task', id, { deleted: true }))),
+  });
 }
 
 /** Changes reminder settings. They sync, so the server sends reminders by them. */

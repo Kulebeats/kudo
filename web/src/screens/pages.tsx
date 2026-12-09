@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { TaskData } from '@kudo/shared';
 import { EmptyState } from '../components';
 import { makeLookup } from '../components/tasks';
-import { isOpen, type Kind, type List, type Task } from '../data/hooks';
+import { isOpen, type Kind, type List, type Task, type Template, type View } from '../data/hooks';
 import { longDay } from '../lib/dates';
 import { linkProps } from '../lib/router';
 import type { Route } from '../lib/routes';
@@ -12,7 +12,7 @@ import { ListsScreen } from './ListsScreen';
 import { InsightsScreen } from './Insights';
 import { Settings } from './Settings';
 import { Suggested } from './Suggested';
-import { BacklogScreen, KindScreen, ListScreen, PlanScreen, SearchScreen, WrapUpScreen } from './TaskScreens';
+import { BacklogScreen, KindScreen, ListScreen, PlanScreen, SearchScreen, ViewScreen, WrapUpScreen } from './TaskScreens';
 
 export interface Page {
   title: string;
@@ -29,6 +29,8 @@ export interface PageData {
   tasks: readonly Task[];
   kinds: readonly Kind[];
   lists: readonly List[];
+  views: readonly View[];
+  templates: readonly Template[];
   today: string;
   signOut: () => Promise<void>;
 }
@@ -75,12 +77,26 @@ export function pageFor(route: Route, d: PageData): Page {
         title: list.name,
         sub: 'List',
         back: '/lists',
-        body: <ListScreen {...data} list={list} />,
+        body: <ListScreen {...data} list={list} templates={d.templates} />,
         add: { defaults: { listId: list.id }, placeholder: `Add to ${list.name}` },
       };
     }
+    case 'view': {
+      const view = d.views.find((v) => v.id === route.id);
+      if (!view) return missing();
+      return {
+        title: view.name,
+        sub: 'Saved view',
+        back: '/lists',
+        body: <ViewScreen {...data} view={view} />,
+        add: { defaults: { kindId: view.kindId, listId: view.listId, labels: view.label ? [view.label] : [], important: view.important } },
+      };
+    }
     case 'lists':
-      return { title: 'Kinds and lists', body: <ListsScreen kinds={d.kinds} lists={d.lists} tasks={d.tasks} /> };
+      return {
+        title: 'Kinds, lists and views',
+        body: <ListsScreen kinds={d.kinds} lists={d.lists} tasks={d.tasks} views={d.views} templates={d.templates} today={d.today} />,
+      };
     case 'suggested':
       return {
         title: 'Suggested',

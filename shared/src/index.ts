@@ -31,3 +31,4 @@ export * from './calendar.js';
 export * from './suggest.js';
 export * from './insights.js';
 export * from './mail.js';
+export * from './views.js';

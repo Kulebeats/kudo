@@ -2,6 +2,17 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.12 Organise
+
+- Important: one mark, not four levels. Type `!` (or `p1`) in quick add, or switch Important on in a task's details. Important tasks show a small flag and sit at the top of their group.
+- Labels: type `@waiting` or any one word after `@` in quick add, or add them in details. Labels are optional and show beside the task. A task can have several.
+- Sections inside a list: open a list and use “Add a section”. Each section has its own add row. Sections can be renamed, moved up or down, and removed from Kinds, lists and views; removing one keeps its tasks in the list. A task's section can also be picked in its details.
+- Saved views: a named filter in the sidebar under Views, with a count. A view can match a kind, a list, a label, important only, when (any day, today and late, the next 7 days, late or past the deadline, no day yet) and words in the title or notes. Parts left empty match everything. Views are set up and edited in Kinds, lists and views, which also lists the labels in use.
+- Templates for any list: a named set of lines, added in one go from a list (“Add from a template”) or into today's plan. A template adds one task with the lines as steps, or one task per line. The packing list for trips stays where it is in Settings.
+- Quick add colours `!` and `@label` as you type, like the other parts.
+- The page for kinds and lists is now called Kinds, lists and views.
+- Server: no change. Views and templates sync like tasks; there is no migration.
+
 ## 0.11 Look
 
 - A softer dark theme: charcoal instead of near-black, with the sidebar a step lighter than the page.

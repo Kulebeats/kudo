@@ -3,7 +3,8 @@ import { PanelLeftContract20Regular, PanelLeftExpand20Regular, Search16Regular }
 import { Button, Fold, IconButton, Kbd, KindRing, Wordmark } from '../components';
 import { QuickAdd } from '../components/QuickAdd';
 import { SyncMark } from '../components/SyncMark';
-import { isOpen, type Kind, type List, type Task } from '../data/hooks';
+import { isOpen, type Kind, type List, type Task, type View } from '../data/hooks';
+import { inView } from '@kudo/shared';
 import { setFocus, useFocus } from '../lib/focus';
 import { linkProps } from '../lib/router';
 import { useShortcuts } from '../lib/shortcuts';
@@ -44,10 +45,11 @@ interface Props {
   tasks: readonly Task[];
   kinds: readonly Kind[];
   lists: readonly List[];
+  views: readonly View[];
   today: string;
 }
 
-export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
+export function PcShell({ page, path, tasks, kinds, lists, views, today }: Props) {
   const { theme } = useTheme();
   useShortcuts();
   const [sideOpen, setSideOpen] = useState(readSide);
@@ -104,6 +106,16 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
               <span className="cap num">{n.n}</span>
             </NavLink>
           ))}
+          {views.length > 0 && (
+            <Fold title="Views" headClassName="side-section">
+              {views.map((v) => (
+                <NavLink key={v.id} path={`/views/${v.id}`} current={path}>
+                  <span className="label">{v.name}</span>
+                  <span className="cap num">{tasks.filter((t) => inView(t, v, today)).length || ''}</span>
+                </NavLink>
+              ))}
+            </Fold>
+          )}
           <Fold title="Kinds" headClassName="side-section">
             {kinds.map((k) => (
               <NavLink key={k.id} path={`/kinds/${k.id}`} current={path}>
@@ -121,7 +133,7 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
               </NavLink>
             ))}
             <NavLink path="/lists" current={path} quiet>
-              <span className="label">Edit kinds and lists</span>
+              <span className="label">Edit kinds, lists and views</span>
             </NavLink>
           </Fold>
         </nav>

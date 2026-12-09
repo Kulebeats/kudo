@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Flag16Filled } from "@fluentui/react-icons";
 import {
   CLOSE_REASON_TEXT,
   addDays,
@@ -143,8 +144,16 @@ export function TaskRow({
           >
             <span className="t-main">
               <span className="t-title">
+                {task.important && (
+                  <Flag16Filled className="t-flag" aria-label="Important" />
+                )}
                 {task.title}
                 {list && <span className="t-list">{list.name}</span>}
+                {task.labels.map((l) => (
+                  <span key={l} className="t-list t-label">
+                    @{l}
+                  </span>
+                ))}
               </span>
               <span className="t-meta">
                 {task.closed && task.closeReason && (
@@ -171,6 +180,9 @@ export function TaskRow({
                   </span>
                 )}
                 {list && <span>{list.name}</span>}
+                {task.labels.length > 0 && (
+                  <span>{task.labels.map((l) => `@${l}`).join(" ")}</span>
+                )}
                 {task.repeat && <span>Repeats</span>}
               </span>
             </span>
@@ -295,6 +307,11 @@ export function TableHead() {
 }
 
 /** A folding group of rows under a heading, such as a kind or a day. */
+/** Important tasks first, the rest keeping their order. */
+export function importantFirst(tasks: readonly Task[]): Task[] {
+  return [...tasks.filter((t) => t.important), ...tasks.filter((t) => !t.important)];
+}
+
 export function TaskGroup(props: {
   title: ReactNode;
   count?: number;
@@ -324,7 +341,7 @@ export function TaskGroup(props: {
           <p className="group-empty">{props.empty}</p>
         ) : (
           <div className="rows">
-            {props.tasks.map((t) => (
+            {importantFirst(props.tasks).map((t) => (
               <TaskRow
                 key={t.id}
                 task={t}

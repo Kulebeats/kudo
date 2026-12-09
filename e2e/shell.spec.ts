@@ -71,7 +71,7 @@ test('shows the phone shell: bottom tabs and no sidebar', async ({ page }, info)
   await expect(page.getByRole('heading', { name: 'Groceries', level: 1 })).toBeVisible();
   await expect(tabs.getByRole('link', { name: 'Lists' })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Kinds and lists', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kinds, lists and views', level: 1 })).toBeVisible();
 
   await tabs.getByRole('link', { name: 'Plan' }).click();
   await page.getByRole('link', { name: 'Settings' }).click();

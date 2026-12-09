@@ -7,7 +7,7 @@ import { phraseToLines, useDictation } from '../lib/dictation';
 import { tokenRanges } from '../lib/tokenRanges';
 import { Button, IconButton, Kbd, KindRing } from './index';
 
-type Part = 'day' | 'time' | 'deadline' | 'evening' | 'repeat' | 'list';
+type Part = 'day' | 'time' | 'deadline' | 'evening' | 'repeat' | 'list' | 'important' | 'label';
 
 const REPEAT_TEXT: Record<string, string> = {
   daily: 'Every day',
@@ -65,6 +65,8 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
       evening: drop.has('evening') ? false : p.evening,
       repeat: drop.has('repeat') ? null : p.repeat,
       listId: drop.has('list') ? (defaults.listId ?? null) : (p.listId ?? defaults.listId ?? null),
+      important: drop.has('important') ? (defaults.important ?? false) : p.important || (defaults.important ?? false),
+      labels: drop.has('label') ? (defaults.labels ?? []) : [...new Set([...(defaults.labels ?? []), ...p.labels])].slice(0, 10),
     };
   }
 
@@ -203,6 +205,10 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
           {f.deadline && <Chip label={`by ${dayLabel(f.deadline, today)}`} onDrop={() => drop('deadline')} what="deadline" due />}
           {f.repeat && <Chip label={REPEAT_TEXT[f.repeat] ?? f.repeat} onDrop={() => drop('repeat')} what="repeat" />}
           {list && parsed.listId && <Chip label={list.name} onDrop={() => drop('list')} what="list" />}
+          {parsed.important && !dropped.has('important') && <Chip label="Important" onDrop={() => drop('important')} what="important mark" />}
+          {parsed.labels.length > 0 && !dropped.has('label') && (
+            <Chip label={parsed.labels.map((l) => `@${l}`).join(' ')} onDrop={() => drop('label')} what={parsed.labels.length > 1 ? 'labels' : 'label'} />
+          )}
           <span className="cap">Tap a part to drop it.</span>
         </div>
       )}

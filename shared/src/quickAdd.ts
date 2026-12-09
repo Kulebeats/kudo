@@ -24,13 +24,17 @@ export interface Parsed {
   repeat: Repeat | null;
   listId: string | null;
   kindId: string | null;
+  /** "!" (or "p1") marks it important. */
+  important: boolean;
+  /** "@waiting" adds the label "waiting". */
+  labels: string[];
   /** True when the kind came from the words, not from a #name. Lelo still shows it so it can be changed. */
   kindGuessed: boolean;
   /** The words that were read as a part, in the order they were found, for colouring them as typed. */
   tokens: QuickToken[];
 }
 
-export type QuickTokenType = 'repeat' | 'deadline' | 'evening' | 'time' | 'day' | 'list' | 'kind';
+export type QuickTokenType = 'repeat' | 'deadline' | 'evening' | 'time' | 'day' | 'list' | 'kind' | 'important' | 'label';
 export interface QuickToken {
   text: string;
   type: QuickTokenType;
@@ -144,6 +148,8 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
     repeat: null,
     listId: null,
     kindId: null,
+    important: false,
+    labels: [],
     kindGuessed: false,
     tokens: [],
   };
@@ -215,6 +221,19 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
       out.day = dateFrom(g, ctx.today);
       return out.day !== null;
     });
+
+  take(`(?:!{1,3}|p1)`, 'important', () => {
+    out.important = true;
+    return true;
+  });
+
+  // "@waiting" is a label. An email address has no space before its "@", so it stays in the title.
+  text = text.replace(/(?<=\s)@([\p{L}\p{N}_-]{1,30})(?=[\s,.;!?]|$)/gu, (whole, raw: string) => {
+    const label = raw.toLowerCase();
+    if (!out.labels.includes(label) && out.labels.length < 10) out.labels.push(label);
+    out.tokens.push({ text: whole, type: 'label' });
+    return ' ';
+  });
 
   // "#groceries" picks a list; "#people" picks a kind. Unknown tags stay in the title.
   text = text.replace(/(?<=\s)#([\p{L}\p{N}_-]+)(?=[\s,.;!?]|$)/gu, (whole, raw: string) => {

@@ -1,9 +1,11 @@
 import { useFocus } from '../lib/focus';
-import { dayLabel } from '@kudo/shared';
+import { dayLabel, inView } from '@kudo/shared';
 import { useState } from 'react';
 import { EmptyState, KindRing } from '../components';
 import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
-import { usePlan, type Kind, type List, type Task } from '../data/hooks';
+import { usePlan, type Kind, type List, type Task, type Template, type View } from '../data/hooks';
+import { addSection, addTask, applyTemplate } from '../data/actions';
+import { AddRow } from './ListsScreen';
 import { PlanStrip, WrapUp } from '../components/plan';
 import { CalendarView, PhoneCalendar, PlanViewSwitch, usePlanView, WeekView } from '../components/planViews';
 import { DayEvents, TripPrompt } from '../components/events';
@@ -143,21 +145,81 @@ export function KindScreen({ tasks, look, kind }: ScreenData & { kind: Kind }) {
   );
 }
 
-export function ListScreen({ tasks, look, list }: ScreenData & { list: List }) {
+export function ListScreen({ tasks, kinds, look, list, templates }: ScreenData & { list: List; templates: readonly Template[] }) {
   const mine = tasks.filter((t) => t.listId === list.id);
   const open = useVisible(mine, () => true).sort((a, b) => a.order - b.order);
-  if (!mine.length) {
-    return <EmptyState title="This list is empty">Add items above. From anywhere else, add “#{list.name.replace(/\s+/g, '').toLowerCase()}” to a task.</EmptyState>;
+  const sectionIds = new Set(list.sections.map((s) => s.id));
+  const loose = open.filter((t) => !t.sectionId || !sectionIds.has(t.sectionId));
+  const fromTemplate = templates.length > 0 && (
+    <p className="cap section-note list-tools">
+      <label htmlFor="list-template">Add from a template</label>{' '}
+      <select
+        id="list-template"
+        value=""
+        onChange={(e) => {
+          const t = templates.find((x) => x.id === e.target.value);
+          if (t) void applyTemplate(t, look.today, list.id);
+        }}
+      >
+        <option value="">Pick one…</option>
+        {templates.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+    </p>
+  );
+  if (!mine.length && !list.sections.length) {
+    return (
+      <>
+        <EmptyState title="This list is empty">Add items above. From anywhere else, add “#{list.name.replace(/\s+/g, '').toLowerCase()}” to a task.</EmptyState>
+        {fromTemplate}
+        <div className="rows section-add">
+          <AddRow label="Add a section" onAdd={(name) => void addSection(list, name)} />
+        </div>
+      </>
+    );
   }
   return (
     <>
       <TableHead />
-      <TaskGroup title={list.name} tasks={open} look={look} empty="Everything is ticked." />
+      {(loose.length > 0 || !list.sections.length) && (
+        <TaskGroup title={list.sections.length ? 'No section' : list.name} tasks={loose} look={look} empty="Everything is ticked." />
+      )}
+      {list.sections.map((sec) => (
+        <section key={sec.id} className="list-section">
+          <TaskGroup title={sec.name} tasks={open.filter((t) => t.sectionId === sec.id)} look={look} empty="Nothing here yet." />
+          <div className="rows">
+            <AddRow label={`Add to ${sec.name}`} onAdd={(title) => void addTask({ title, listId: list.id, sectionId: sec.id }, kinds)} />
+          </div>
+        </section>
+      ))}
+      <div className="rows section-add">
+        <AddRow label="Add a section" onAdd={(name) => void addSection(list, name)} />
+      </div>
+      {fromTemplate}
       <Finished tasks={mine} look={look} />
       <Closed tasks={mine} look={look} />
       <p className="cap section-note">
         <a className="link" {...linkProps('/lists')}>
-          Rename or delete this list
+          Rename or delete this list or its sections
+        </a>
+      </p>
+    </>
+  );
+}
+
+/** A saved view: the open tasks that match it, by day, important ones first in each day. */
+export function ViewScreen({ tasks, look, view }: ScreenData & { view: View }) {
+  const hits = tasks.filter((t) => inView(t, view, look.today)).sort(byDayThenOrder);
+  return (
+    <>
+      <TableHead />
+      <TaskGroup title={view.name} tasks={hits} look={look} empty="Nothing matches this view right now." showPick />
+      <p className="cap section-note">
+        <a className="link" {...linkProps('/lists')}>
+          Change or delete this view
         </a>
       </p>
     </>

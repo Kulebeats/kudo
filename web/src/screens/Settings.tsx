@@ -101,7 +101,7 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
             <input id="plan-start" type="date" value={plan.start} onChange={(e) => e.target.value && void setPlanStart(plan, e.target.value)} />
           </div>
           <div className="row">
-            <span className="grow">Kinds and lists</span>
+            <span className="grow">Kinds, lists and views</span>
             <a className="link" {...linkProps('/lists')}>
               Edit
             </a>
