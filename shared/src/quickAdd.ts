@@ -26,6 +26,14 @@ export interface Parsed {
   kindId: string | null;
   /** True when the kind came from the words, not from a #name. Lelo still shows it so it can be changed. */
   kindGuessed: boolean;
+  /** The words that were read as a part, in the order they were found, for colouring them as typed. */
+  tokens: QuickToken[];
+}
+
+export type QuickTokenType = 'repeat' | 'deadline' | 'evening' | 'time' | 'day' | 'list' | 'kind';
+export interface QuickToken {
+  text: string;
+  type: QuickTokenType;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -137,18 +145,22 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
     listId: null,
     kindId: null,
     kindGuessed: false,
+    tokens: [],
   };
 
   /** Finds the first match, hands it over, and cuts it out of the text if the handler accepts it. */
-  function take(pattern: string, handle: (g: Record<string, string | undefined>) => boolean): void {
+  function take(pattern: string, type: QuickTokenType, handle: (g: Record<string, string | undefined>) => boolean): void {
     const re = new RegExp(`(?<=[\\s,(])${pattern}(?=[\\s,.;!?)]|$)`, 'i');
     const m = re.exec(text);
     if (!m) return;
-    if (handle({ ...m.groups, all: m[0] })) text = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`;
+    if (handle({ ...m.groups, all: m[0] })) {
+      out.tokens.push({ text: m[0], type });
+      text = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`;
+    }
   }
 
   // Repeats first, so "every mon" is not read as a plain Monday.
-  take(`(?:every\\s+(?<rep>day|weekday|week|month|year)|(?<rep2>daily|weekdays|weekly|monthly|yearly|annually))`, (g) => {
+  take(`(?:every\\s+(?<rep>day|weekday|week|month|year)|(?<rep2>daily|weekdays|weekly|monthly|yearly|annually))`, 'repeat', (g) => {
     const word = (g.rep ?? g.rep2)!.toLowerCase();
     const map: Record<string, Repeat> = {
       day: 'daily', daily: 'daily', weekday: 'weekdays', weekdays: 'weekdays', week: 'weekly', weekly: 'weekly',
@@ -157,49 +169,49 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
     out.repeat = map[word]!;
     return true;
   });
-  take(`every\\s+(?<wd>${WD})`, (g) => {
+  take(`every\\s+(?<wd>${WD})`, 'repeat', (g) => {
     out.repeat = 'weekly';
     out.day = dateFrom({ wd: g.wd }, ctx.today);
     return true;
   });
 
   // A deadline: "by thu", "by 15 jan", "due friday".
-  take(`(?:by|due|before)\\s+${DATE}`, (g) => {
+  take(`(?:by|due|before)\\s+${DATE}`, 'deadline', (g) => {
     out.deadline = dateFrom(g, ctx.today, true);
     return out.deadline !== null;
   });
 
-  take(`(?:tonight|this\\s+evening)`, () => {
+  take(`(?:tonight|this\\s+evening)`, 'evening', () => {
     out.evening = true;
     out.day ??= ctx.today;
     return true;
   });
 
   // Times: "3pm", "3:30 pm", "14:30", "at 9", "noon".
-  take(`(?:at\\s+)?(?<h>\\d{1,2})(?:[:.](?<min>\\d{2}))?\\s*(?<mer>am|pm|a\\.m\\.?|p\\.m\\.?)`, (g) => {
+  take(`(?:at\\s+)?(?<h>\\d{1,2})(?:[:.](?<min>\\d{2}))?\\s*(?<mer>am|pm|a\\.m\\.?|p\\.m\\.?)`, 'time', (g) => {
     out.time = timeFrom(Number(g.h), Number(g.min ?? 0), g.mer);
     return out.time !== null;
   });
   if (!out.time)
-    take(`(?:at\\s+)?(?<h>\\d{1,2})[:](?<min>\\d{2})`, (g) => {
+    take(`(?:at\\s+)?(?<h>\\d{1,2})[:](?<min>\\d{2})`, 'time', (g) => {
       out.time = timeFrom(Number(g.h), Number(g.min), undefined);
       return out.time !== null;
     });
   if (!out.time)
-    take(`at\\s+(?<h>\\d{1,2})`, (g) => {
+    take(`at\\s+(?<h>\\d{1,2})`, 'time', (g) => {
       const h = Number(g.h);
       // "at 3" means the afternoon; "at 9" the morning.
       out.time = timeFrom(h >= 1 && h <= 7 ? h + 12 : h, 0, undefined);
       return out.time !== null;
     });
   if (!out.time)
-    take(`(?:at\\s+)?noon`, () => {
+    take(`(?:at\\s+)?noon`, 'time', () => {
       out.time = '12:00';
       return true;
     });
 
   if (!out.day)
-    take(`(?:on\\s+)?${DATE}`, (g) => {
+    take(`(?:on\\s+)?${DATE}`, 'day', (g) => {
       out.day = dateFrom(g, ctx.today);
       return out.day !== null;
     });
@@ -210,11 +222,13 @@ export function parseQuickAdd(input: string, ctx: QuickAddContext): Parsed {
     const list = ctx.lists.find((l) => squash(l.name) === tag);
     if (list && !out.listId) {
       out.listId = list.id;
+      out.tokens.push({ text: whole, type: 'list' });
       return ' ';
     }
     const kind = ctx.kinds.find((k) => squash(k.name) === tag);
     if (kind && !out.kindId) {
       out.kindId = kind.id;
+      out.tokens.push({ text: whole, type: 'kind' });
       return ' ';
     }
     return whole;

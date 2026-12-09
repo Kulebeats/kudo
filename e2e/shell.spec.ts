@@ -89,8 +89,8 @@ test('switches theme, remembers it and follows the system', async ({ page }) => 
 
   await theme.getByRole('button', { name: 'Dark' }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 19, 23)');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#111317');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(28, 31, 36)');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#1C1F24');
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
 

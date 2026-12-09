@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PanelLeftContract20Regular, PanelLeftExpand20Regular, Search16Regular } from '@fluentui/react-icons';
-import { Fold, IconButton, Kbd, KindRing, Wordmark } from '../components';
+import { Button, Fold, IconButton, Kbd, KindRing, Wordmark } from '../components';
 import { QuickAdd } from '../components/QuickAdd';
 import { SyncMark } from '../components/SyncMark';
 import { isOpen, type Kind, type List, type Task } from '../data/hooks';
+import { setFocus, useFocus } from '../lib/focus';
 import { linkProps } from '../lib/router';
 import { useShortcuts } from '../lib/shortcuts';
 import { setThemePref, useTheme } from '../lib/theme';
@@ -50,6 +51,25 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
   const { theme } = useTheme();
   useShortcuts();
   const [sideOpen, setSideOpen] = useState(readSide);
+  const focusOn = useFocus();
+  const onPlan = path === '/';
+  const focus = focusOn && onPlan;
+
+  // "f" turns focus on and off on the plan; Esc leaves it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || el?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName ?? '')) return;
+      if (e.key === 'f' && onPlan) {
+        e.preventDefault();
+        setFocus(!focusOn);
+      } else if (e.key === 'Escape' && focus && !document.querySelector('[role="dialog"]')) {
+        setFocus(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onPlan, focusOn, focus]);
   const open = tasks.filter(isOpen);
   const suggested = useSuggestions(tasks, today);
   const count = (pred: (t: Task) => boolean) => open.filter(pred).length || '';
@@ -69,8 +89,8 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
   ];
 
   return (
-    <div className="pc">
-      <aside className={sideOpen ? 'side' : 'side hidden'} id="sidebar">
+    <div className={focus ? 'pc focus' : 'pc'}>
+      <aside className={sideOpen && !focus ? 'side' : 'side hidden'} id="sidebar">
         <Wordmark />
         <a className="nav search-link" {...linkProps('/search')}>
           <Search16Regular />
@@ -116,21 +136,30 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
       </aside>
 
       <main className="main">
-        <IconButton
-          className="side-toggle"
-          label={sideOpen ? 'Hide sidebar' : 'Show sidebar'}
-          aria-expanded={sideOpen}
-          aria-controls="sidebar"
-          onClick={toggleSide}
-        >
-          {sideOpen ? <PanelLeftContract20Regular /> : <PanelLeftExpand20Regular />}
-        </IconButton>
+        {!focus && (
+          <IconButton
+            className="side-toggle"
+            label={sideOpen ? 'Hide sidebar' : 'Show sidebar'}
+            aria-expanded={sideOpen}
+            aria-controls="sidebar"
+            onClick={toggleSide}
+          >
+            {sideOpen ? <PanelLeftContract20Regular /> : <PanelLeftExpand20Regular />}
+          </IconButton>
+        )}
+        {/* Keyed by page only: going into focus and out keeps the add box, and anything typed in it. */}
         <div className="enter" key={path}>
           <header className="page-head">
             <div>
-              <h1 className="h1">{page.title}</h1>
-              {page.sub && <p className="sub">{page.sub}</p>}
+              <h1 className="h1">{focus ? 'Today' : page.title}</h1>
+              {focus ? <p className="sub">Focus: only today’s tasks. Press Esc or F to leave.</p> : page.sub && <p className="sub">{page.sub}</p>}
             </div>
+            {onPlan && (
+              <Button onClick={() => setFocus(!focus)} aria-pressed={focus}>
+                {focus ? 'Leave focus' : 'Focus'}
+                <Kbd>F</Kbd>
+              </Button>
+            )}
           </header>
           <div className="page-body">
             {page.add && (

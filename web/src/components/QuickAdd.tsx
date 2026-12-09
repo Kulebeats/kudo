@@ -1,9 +1,10 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Add20Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
 import { dayLabel, parseQuickAdd, splitLines, type Parsed, type TaskData } from '@kudo/shared';
 import { addTasks } from '../data/actions';
 import type { Kind, List } from '../data/hooks';
 import { phraseToLines, useDictation } from '../lib/dictation';
+import { tokenRanges } from '../lib/tokenRanges';
 import { Button, IconButton, Kbd, KindRing } from './index';
 
 type Part = 'day' | 'time' | 'deadline' | 'evening' | 'repeat' | 'list';
@@ -37,6 +38,7 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
   // undefined: as read; null: no kind; string: picked by tapping the kind part.
   const [kindPick, setKindPick] = useState<string | null | undefined>(undefined);
   const ref = useRef<HTMLTextAreaElement>(null);
+  const mirror = useRef<HTMLDivElement>(null);
   const hintId = useId();
 
   // Each finished phrase goes on its own line, so several spoken tasks add one each.
@@ -98,6 +100,31 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
   const kind = f?.kindId ? kinds.find((k) => k.id === f.kindId) : undefined;
   const list = f?.listId ? lists.find((l) => l.id === f.listId) : undefined;
 
+  // The colours behind the words: only for one line, and only for parts still kept.
+  const shown = parsed
+    ? tokenRanges(
+        draft,
+        parsed.tokens.filter((t) => (t.type === 'kind' ? kindPick === undefined : !dropped.has(t.type as Part))),
+      )
+    : [];
+  const kindColour = kind?.colour;
+  const marks: ReactNode[] = [];
+  let at = 0;
+  for (const r of shown) {
+    if (r.start > at) marks.push(draft.slice(at, r.start));
+    marks.push(
+      <mark
+        key={r.start}
+        className={`tok tok-${r.type}`}
+        style={r.type === 'kind' && kindColour ? ({ '--tok': `var(--${kindColour})` } as CSSProperties) : undefined}
+      >
+        {draft.slice(r.start, r.end)}
+      </mark>,
+    );
+    at = r.end;
+  }
+  marks.push(`${draft.slice(at)}\u200b`);
+
   function cycleKind() {
     const order = [...kinds.map((k) => k.id), null];
     const at = order.indexOf(f?.kindId ?? null);
@@ -111,19 +138,27 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
         <label className="sr-only" htmlFor={`${hintId}-input`}>
           Add a task
         </label>
-        <textarea
-          id={`${hintId}-input`}
-          ref={ref}
-          rows={1}
-          value={draft}
-          autoFocus={autoFocus}
-          autoComplete="off"
-          enterKeyHint="done"
-          aria-describedby={draft ? hintId : undefined}
-          placeholder={placeholder ?? 'Add a task, for example “call bank fri 3pm” or “pay school fees by thu”'}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKey}
-        />
+        <div className="qa-field">
+          <div className="qa-mirror" ref={mirror} aria-hidden="true">
+            {shown.length ? marks : null}
+          </div>
+          <textarea
+            id={`${hintId}-input`}
+            ref={ref}
+            rows={1}
+            value={draft}
+            autoFocus={autoFocus}
+            autoComplete="off"
+            enterKeyHint="done"
+            aria-describedby={draft ? hintId : undefined}
+            placeholder={placeholder ?? 'Add a task, for example “call bank fri 3pm” or “pay school fees by thu”'}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKey}
+            onScroll={(e) => {
+              if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop;
+            }}
+          />
+        </div>
         {voice.supported && (
           <IconButton
             label={voice.listening ? 'Stop listening' : 'Speak tasks'}
@@ -162,9 +197,7 @@ export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, auto
             <KindRing token={kind?.colour ?? 'text3'} />
             {kind?.name ?? 'Kind?'}
           </button>
-          {f.day && !dropped.has('day') && parsed.day && (
-            <Chip label={dayLabel(f.day, today)} onDrop={() => drop('day')} what="day" />
-          )}
+          {f.day && !dropped.has('day') && parsed.day && <Chip label={dayLabel(f.day, today)} onDrop={() => drop('day')} what="day" />}
           {f.evening && <Chip label="This evening" onDrop={() => drop('evening')} what="evening" />}
           {f.time && <Chip label={f.time} onDrop={() => drop('time')} what="time" num />}
           {f.deadline && <Chip label={`by ${dayLabel(f.deadline, today)}`} onDrop={() => drop('deadline')} what="deadline" due />}

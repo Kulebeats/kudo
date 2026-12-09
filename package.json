@@ -1,6 +1,6 @@
 {
   "name": "kudo",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Lelo, a to-do app for phone and PC",

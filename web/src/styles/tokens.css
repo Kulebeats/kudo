@@ -33,6 +33,14 @@
   --gutter: 48px;
 }
 
+/* Compact density, chosen in Settings: shorter rows and controls, same type sizes. */
+:root[data-density='compact'] {
+  --control: 32px;
+  --row: 32px;
+  --tick-box: 32px;
+  --icon-button: 28px;
+}
+
 /* Keep in step with web/src/lib/useIsPhone.ts. */
 @media (max-width: 759.98px) {
   :root {
@@ -47,6 +55,12 @@
     --switch-w: 48px;
     --switch-h: 28px;
     --gutter: 20px;
+  }
+  :root[data-density='compact'] {
+    --control: 40px;
+    --row: 40px;
+    --tick-box: 40px;
+    --icon-button: 40px;
   }
 }
 
@@ -74,20 +88,32 @@
   --scrim: rgb(12 14 17 / 0.4);
 }
 
+/* Light grey: the page sits on a soft grey, panels and menus on white. Background kept in step with theme.ts. */
+:root[data-theme='light'][data-light='grey'] {
+  --bg: #f1f2f4;
+  --side: #e7e9ec;
+  --surface: #ffffff;
+  --surface2: #e3e6ea;
+  --line: #d9dce1;
+  --line2: #c0c5cd;
+  --soft: #e2e9f7;
+}
+
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111317;
-  --side: #0c0e11;
-  --surface: #181b20;
-  --surface2: #22262d;
+  /* A soft charcoal rather than near-black, with the sidebar a step lighter. Kept in step with theme.ts. */
+  --bg: #1c1f24;
+  --side: #22252b;
+  --surface: #25282e;
+  --surface2: #2e3239;
   --text: #eceef2;
-  --text2: #b4b9c3;
-  --text3: #959ba7;
-  --line: #262a31;
-  --line2: #3a404a;
+  --text2: #bcc1ca;
+  --text3: #9ea4af;
+  --line: #33373f;
+  --line2: #4a505a;
   --accent: #8fb1f5;
   --onaccent: #0c1830;
-  --soft: #1b2740;
+  --soft: #263350;
   --people: #dda0e0;
   --work: #e7a06e;
   --errands: #74c7a0;
@@ -95,7 +121,7 @@
   --slate: #a9b4c6;
   --teal: #6fcdd6;
   --gold: #e3c45a;
-  --scrim: rgb(0 0 0 / 0.6);
+  --scrim: rgb(0 0 0 / 0.55);
 }
 
 :root[data-contrast='high'] {
@@ -107,5 +133,5 @@
   --line2: #7f8590;
 }
 :root[data-theme='dark'][data-contrast='high'] {
-  --line2: #7c828d;
+  --line2: #858b96;
 }

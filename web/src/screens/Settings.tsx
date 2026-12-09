@@ -3,7 +3,7 @@ import { Button, Kbd, Segmented, Switch } from '../components';
 import { api } from '../lib/api';
 import { useInstall } from '../lib/install';
 import { linkProps } from '../lib/router';
-import { setContrast, setThemePref, useTheme, type ThemePref } from '../lib/theme';
+import { setContrast, setDensity, setLightStyle, setThemePref, useTheme, type Density, type LightStyle, type ThemePref } from '../lib/theme';
 import { useIsPhone } from '../lib/useIsPhone';
 import { setPlanStart, setPlanLength, setPrefs } from '../data/actions';
 import { usePlan, usePrefs } from '../data/hooks';
@@ -16,9 +16,17 @@ const THEMES: readonly { value: ThemePref; label: string }[] = [
   { value: 'dark', label: 'Dark' },
   { value: 'system', label: 'System' },
 ];
+const LIGHTS: readonly { value: LightStyle; label: string }[] = [
+  { value: 'white', label: 'White' },
+  { value: 'grey', label: 'Light grey' },
+];
+const DENSITIES: readonly { value: Density; label: string }[] = [
+  { value: 'comfortable', label: 'Comfortable' },
+  { value: 'compact', label: 'Compact' },
+];
 
 export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
-  const { pref, contrast } = useTheme();
+  const { pref, contrast, light, density } = useTheme();
   const today = useToday();
   const plan = usePlan(today);
   const { state, install } = useInstall();
@@ -47,6 +55,20 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
           <div className="row">
             <span className="grow">Theme</span>
             <Segmented label="Theme" value={pref} options={THEMES} onChange={setThemePref} />
+          </div>
+          <div className="row">
+            <span className="grow">
+              Light background
+              <span className="cap row-note">Used whenever the light theme is on.</span>
+            </span>
+            <Segmented label="Light background" value={light} options={LIGHTS} onChange={setLightStyle} />
+          </div>
+          <div className="row">
+            <span className="grow">
+              Density
+              <span className="cap row-note">Compact fits more tasks on the screen. Set on each device.</span>
+            </span>
+            <Segmented label="Density" value={density} options={DENSITIES} onChange={setDensity} />
           </div>
           <div className="row">
             <span className="grow">Higher contrast</span>
@@ -103,6 +125,10 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
             <div className="row">
               <span className="grow">Add a task</span>
               <Kbd>N</Kbd>
+            </div>
+            <div className="row">
+              <span className="grow">Focus on today’s tasks, on the plan</span>
+              <Kbd>F</Kbd>
             </div>
             <div className="row">
               <span className="grow">Go to the plan, backlog, Insights or Settings</span>
