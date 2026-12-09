@@ -73,6 +73,7 @@ export async function forgetPushHere(): Promise<void> {
 export function usePush() {
   const [state, setState] = useState<PushState>(quickState);
   const [error, setError] = useState<string>();
+  const [note, setNote] = useState<string>();
 
   const refresh = useCallback(async () => {
     setState(await check());
@@ -130,14 +131,39 @@ export function usePush() {
 
   const test = async () => {
     setError(undefined);
+    setNote('Sending…');
     const sub = await currentSubscription();
-    if (!sub) return refresh();
+    if (!sub) {
+      setNote(undefined);
+      setError('This browser has no notification sign-up any more. Turn notifications on again.');
+      return refresh();
+    }
     try {
       await api.testPush(sub.endpoint);
+      setNote('Sent. It should appear within a few seconds. If it doesn’t, check that notifications for KuDo are allowed in the phone’s settings and that Do Not Disturb is off.');
     } catch (err) {
+      setNote(undefined);
       setError(err instanceof Error ? err.message : 'The test could not be sent.');
     }
   };
 
-  return { state, error, turnOn, turnOff, test };
+  /** Shows one without the server or Google, to tell the phone's own settings apart from delivery. */
+  const local = async () => {
+    setError(undefined);
+    try {
+      const reg = await worker();
+      if (!reg) throw new Error('KuDo’s background worker isn’t running. Reload the page and try again.');
+      await reg.showNotification('KuDo, shown by this device', {
+        body: 'If you see this, the device shows KuDo’s notifications, and a missing test came from delivery.',
+        icon: '/icons/icon-192.png',
+        badge: '/icons/badge-96.png',
+        tag: 'local-test',
+      });
+      setNote('Shown by this device. If nothing appeared, notifications for KuDo are off in the device’s settings.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The device wouldn’t show a notification.');
+    }
+  };
+
+  return { state, error, note, turnOn, turnOff, test, local };
 }

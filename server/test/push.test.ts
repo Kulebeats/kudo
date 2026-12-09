@@ -7,6 +7,7 @@ import type { Config } from '../src/config.js';
 import { connect, runMigrations, type Database } from '../src/db/client.js';
 import { pushKeys, startReminders, type Device, type PushMessage, type Sender } from '../src/push.js';
 import { sync } from '../src/sync.js';
+import { WebPushError } from 'web-push';
 
 // Invented test values. The endpoint is never contacted: the tests use a fake sender.
 const PASSWORD = 'correct horse battery';
@@ -17,7 +18,9 @@ const DEVICE = { endpoint: 'https://push.example.test/send/abc123', keys: { p256
 let database: Database;
 let sent: { device: Device; message: PushMessage }[] = [];
 let gone = false;
+let refuse: number | null = null;
 const fake: Sender = async (device, message) => {
+  if (refuse !== null) throw new WebPushError('Received unexpected response code', refuse, {}, 'invalid JWT', device.endpoint);
   sent.push({ device, message });
   return { gone };
 };
@@ -30,6 +33,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   sent = [];
   gone = false;
+  refuse = null;
   await database.db.execute(sql`truncate table sessions, users restart identity cascade`);
   await database.db.execute(sql`truncate table push_devices, push_sent`);
   await database.db.execute(sql`delete from records where type in ('task', 'prefs', 'plan') or id like 'test-%'`);
@@ -68,6 +72,16 @@ describe('push sign-up', () => {
     expect(sent[0]!.message.title).toBe('Notifications are on');
     await agent.post('/api/push/devices/remove').send({ endpoint: DEVICE.endpoint }).expect(204);
     await agent.post('/api/push/test').send({ endpoint: DEVICE.endpoint }).expect(404);
+  });
+
+  it('says when the push service refuses the test, instead of claiming it was sent', async () => {
+    const agent = await signedIn();
+    await agent.post('/api/push/devices').send(DEVICE).expect(204);
+    refuse = 403;
+    const res = await agent.post('/api/push/test').send({ endpoint: DEVICE.endpoint }).expect(502);
+    expect(res.body.error).toContain('answered 403');
+    const rows = await database.db.execute(sql`select last_sent_at from push_devices`);
+    expect((rows.rows[0] as { last_sent_at: unknown }).last_sent_at).toBeNull();
   });
 
   it('stops sending to a device once its session signs out', async () => {

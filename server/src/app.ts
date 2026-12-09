@@ -10,7 +10,7 @@ import { createSession, deleteSession, findSession, type SessionUser } from './a
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { BadCalendar, Calendars, type FetchText } from './calendar.js';
-import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendToDevices, webPushSender, type Sender } from './push.js';
+import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendTest, webPushSender, type Sender } from './push.js';
 import { BadSync, readSyncRequest, sync } from './sync.js';
 
 const COOKIE = 'kudo_session';
@@ -196,14 +196,11 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
   api.post('/push/test', requireSession, async (req, res) => {
     const endpoint: unknown = (req.body as { endpoint?: unknown } | undefined)?.endpoint;
     if (typeof endpoint !== 'string' || endpoint.length > 2000) return fail(res, 400, 'Say which device.');
-    const sent = await sendToDevices(
-      db,
-      { title: 'Notifications are on', body: 'Reminders from KuDo will look like this.', url: '/settings', tag: 'test' },
-      sender,
-      [endpoint],
-    );
-    if (!sent) return fail(res, 404, 'This device is not signed up for notifications. Turn them on again.');
-    res.json({ sent });
+    const result = await sendTest(db, endpoint, { title: 'Notifications are on', body: 'Reminders from KuDo will look like this.', url: '/settings', tag: 'test' }, sender);
+    if (result.ok) return res.json({ sent: 1 });
+    if (result.reason !== 'refused') return fail(res, 404, 'This device is not signed up for notifications. Turn them off and on again.');
+    const said = result.status ? `answered ${result.status}` : 'couldn’t be reached';
+    return fail(res, 502, `The notification service ${said}, so the test wasn’t delivered. Turn notifications off and on again here, then send another test.`);
   });
 
   // Calendars, read by their private links. The links stay here; devices see names and events.

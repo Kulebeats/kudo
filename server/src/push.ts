@@ -140,6 +140,28 @@ export async function sendToDevices(db: Db, message: PushMessage, sender: Sender
   return sent;
 }
 
+export type TestResult = { ok: true } | { ok: false; reason: 'unknown' | 'gone' } | { ok: false; reason: 'refused'; status: number | null; detail: string };
+
+/** Sends the test to one device and says plainly what happened, so a silent failure can be told apart. */
+export async function sendTest(db: Db, endpoint: string, message: PushMessage, sender: Sender): Promise<TestResult> {
+  const [device] = await db.select().from(pushDevices).where(inArray(pushDevices.endpoint, [endpoint]));
+  if (!device) return { ok: false, reason: 'unknown' };
+  try {
+    const { gone } = await sender(device, message, await pushKeys(db), await pushSubject(db));
+    if (gone) {
+      await removeDevice(db, endpoint);
+      return { ok: false, reason: 'gone' };
+    }
+    await db.update(pushDevices).set({ lastSentAt: new Date() }).where(inArray(pushDevices.endpoint, [endpoint]));
+    return { ok: true };
+  } catch (err) {
+    const status = err instanceof WebPushError ? err.statusCode : null;
+    const detail = (err instanceof WebPushError ? err.body : err instanceof Error ? err.message : String(err)).slice(0, 300);
+    console.error(`Test push failed (${status ?? 'no answer'}):`, detail);
+    return { ok: false, reason: 'refused', status, detail };
+  }
+}
+
 /** Tasks, reminder settings and the plan, read from the synced records. */
 export async function loadReminderState(db: Db, now: number): Promise<{ tasks: (TaskData & { id: string })[]; prefs: PrefsData; plan: PlanData }> {
   const rows = await db
