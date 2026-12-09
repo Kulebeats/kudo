@@ -965,6 +965,17 @@ dialog.panel.screen {
 .drow input:hover {
   border-color: var(--line2);
 }
+.drow.sub {
+  min-height: calc(var(--row) - 8px);
+}
+.drow.sub > label {
+  padding-left: 16px;
+  color: var(--text2);
+}
+.drow .d-more {
+  margin-left: 16px;
+  font-size: var(--t14);
+}
 .drow .icon-btn {
   width: 28px;
   height: 28px;
@@ -1309,6 +1320,15 @@ dialog.panel.screen {
   line-height: var(--l16);
   font-weight: 600;
 }
+.plan-goal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.plan-goal svg {
+  display: block;
+}
 .plan-wrap {
   flex: none;
 }
@@ -1419,7 +1439,8 @@ a.btn {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
-.row input[type='date'] {
+.row input[type='date'],
+.row > select {
   min-height: calc(var(--control) - 8px);
   padding: 0 8px;
   border-radius: 4px;
@@ -2032,4 +2053,137 @@ textarea.packing:focus-visible {
 }
 .stats td {
   white-space: nowrap;
+}
+
+/* Selecting several tasks */
+.sel-box {
+  width: var(--tick-box);
+  height: var(--tick-box);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sel-box::before {
+  content: '';
+  width: var(--tick);
+  height: var(--tick);
+  border-radius: 4px;
+  border: 1.5px solid var(--line2);
+  background: var(--surface);
+}
+.sel-box.on::before {
+  border-color: var(--accent);
+  background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 80% no-repeat;
+}
+.trow.selected > .row {
+  background: var(--soft);
+}
+.bulk {
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--t14);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+}
+.bulk-count {
+  flex: none;
+  font-weight: 600;
+  padding-right: 4px;
+}
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bulk-actions > button,
+.bulk-actions > select,
+.bulk-pick {
+  flex: none;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.bulk-actions > select {
+  field-sizing: content;
+  cursor: pointer;
+}
+.bulk-actions > select option {
+  color: var(--text);
+  background: var(--surface);
+}
+.bulk-actions > button:hover:not(:disabled),
+.bulk-actions > select:hover:not(:disabled),
+.bulk-pick:hover {
+  background: rgb(127 127 127 / 0.25);
+}
+.bulk-actions > :disabled {
+  opacity: 0.5;
+}
+.bulk-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.bulk-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bulk-close {
+  flex: none;
+  color: inherit;
+}
+@media (max-width: 759.98px) {
+  .bulk {
+    left: 8px;
+    right: 8px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    bottom: calc(132px + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    padding: 6px 6px 8px 16px;
+  }
+  /* The count and the cross on top, every action below it, so none hides off the edge. */
+  .bulk-count {
+    flex: 1;
+  }
+  .bulk-close {
+    order: 2;
+  }
+  .bulk-actions {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    margin-left: -8px;
+  }
+  .bulk.no-bar {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
 }

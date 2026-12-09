@@ -1,5 +1,5 @@
 import { addDays, dayLabel, type Ymd } from './dates.js';
-import type { PlanData, PrefsData, TaskData } from './model.js';
+import type { PlanData, PrefsData, Reminder, RemindAgain, TaskData } from './model.js';
 import { planDayNumber, planEnd } from './plan.js';
 
 /** A wall-clock minute in the owner's time zone. Compared as "YYYY-MM-DDTHH:MM" strings. */
@@ -43,6 +43,7 @@ const EVENING_TIME = '18:00';
 /** Deadline warnings go out at this time the day before. */
 export const DEADLINE_WARNING_AT = '09:00';
 
+/** The moment some minutes earlier (or later, for a negative number). */
 function minus(m: LocalMoment, minutes: number): LocalMoment {
   const [h, min] = m.time.split(':').map(Number) as [number, number];
   let total = h * 60 + min - minutes;
@@ -51,25 +52,78 @@ function minus(m: LocalMoment, minutes: number): LocalMoment {
     total += 24 * 60;
     day = addDays(day, -1);
   }
+  while (total >= 24 * 60) {
+    total -= 24 * 60;
+    day = addDays(day, 1);
+  }
   return { day, time: `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}` };
 }
 
 const isOpen = (t: Task) => !t.done && !t.closed && !t.deleted;
 
-/** When a task's own reminder goes off, or null when it has none or no day. */
-export function taskAlertMoment(t: Pick<TaskData, 'day' | 'time' | 'evening' | 'reminder'>): LocalMoment | null {
-  if (!t.day || t.reminder === 'none') return null;
-  const at = { day: t.day, time: t.time ?? (t.evening ? EVENING_TIME : DEFAULT_TIME) };
-  switch (t.reminder) {
+function momentFor(day: Ymd, time: string, reminder: Exclude<Reminder, 'none'>): LocalMoment {
+  const at = { day, time };
+  switch (reminder) {
     case 'at-time':
       return at;
     case '10-min':
       return minus(at, 10);
+    case '30-min':
+      return minus(at, 30);
     case '1-hour':
       return minus(at, 60);
+    case '2-hours':
+      return minus(at, 120);
     case 'day-before':
-      return { day: addDays(t.day, -1), time: at.time };
+      return { day: addDays(day, -1), time };
+    case '2-days-before':
+      return { day: addDays(day, -2), time };
   }
+}
+
+/** When a task's own reminder goes off, or null when it has none or no day. */
+export function taskAlertMoment(t: Pick<TaskData, 'day' | 'time' | 'evening' | 'reminder'>): LocalMoment | null {
+  if (!t.day || t.reminder === 'none') return null;
+  return momentFor(t.day, t.time ?? (t.evening ? EVENING_TIME : DEFAULT_TIME), t.reminder);
+}
+
+/** Reminders that come back stop at this time on the day of the last reminder. */
+export const REMIND_AGAIN_UNTIL = '22:00';
+/** A guard only: every 30 minutes from midnight to 22:00 is 44. */
+const MAX_AGAIN = 48;
+const AGAIN_MINUTES: Record<RemindAgain, number> = { '30-min': 30, '1-hour': 60, '3-hours': 180 };
+
+export interface TaskMoment extends LocalMoment {
+  /** A reminder coming back because the task is still open. */
+  again: boolean;
+}
+
+/**
+ * Every moment a task reminds: the first reminder, any more, and the ones that come back until it is
+ * done. Sorted, with no minute twice.
+ */
+export function taskAlertMoments(t: Pick<TaskData, 'day' | 'time' | 'evening' | 'reminder' | 'moreReminders' | 'remindAgain'>): TaskMoment[] {
+  // The extra ones hang off the first: with no first reminder, the task does not remind at all.
+  if (!t.day || t.reminder === 'none') return [];
+  const time = t.time ?? (t.evening ? EVENING_TIME : DEFAULT_TIME);
+  const kinds = [t.reminder, ...(t.moreReminders ?? [])].filter((r): r is Exclude<Reminder, 'none'> => r !== 'none');
+  const byStamp = new Map<string, TaskMoment>();
+  for (const r of kinds) {
+    const m = momentFor(t.day, time, r);
+    byStamp.set(stamp(m), { ...m, again: false });
+  }
+  if (t.remindAgain && byStamp.size) {
+    const last = [...byStamp.values()].sort((a, b) => stamp(a).localeCompare(stamp(b))).at(-1)!;
+    const step = AGAIN_MINUTES[t.remindAgain];
+    const until = `${last.day}T${REMIND_AGAIN_UNTIL}`;
+    let m: LocalMoment = last;
+    for (let i = 0; i < MAX_AGAIN; i++) {
+      m = minus(m, -step);
+      if (stamp(m) > until) break;
+      if (!byStamp.has(stamp(m))) byStamp.set(stamp(m), { ...m, again: true });
+    }
+  }
+  return [...byStamp.values()].sort((a, b) => stamp(a).localeCompare(stamp(b)));
 }
 
 /** "today", "tomorrow" and "yesterday" in lower case mid-sentence; weekday and date names stay as they are. */
@@ -138,17 +192,19 @@ export function dueAlerts(input: { tasks: readonly Task[]; prefs: PrefsData; pla
   if (prefs.taskAlerts) {
     for (const t of tasks) {
       if (!isOpen(t) || t.backlog) continue;
-      const m = taskAlertMoment(t);
-      if (!m || !inWindow(m)) continue;
-      const when = dayLabel(t.day!, m.day);
-      alerts.push({
-        // The moment it goes off is the key, so moving the task (or making it an evening one) sets it again.
-        key: `task:${t.id}:${stamp(m)}`,
-        title: t.title,
-        body: t.time ? `${when} at ${t.time}` : t.evening ? `${when}, this evening` : when,
-        url: `/?task=${encodeURIComponent(t.id)}`,
-        at: stamp(m),
-      });
+      for (const m of taskAlertMoments(t)) {
+        if (!inWindow(m)) continue;
+        const when = dayLabel(t.day!, m.day);
+        const said = t.time ? `${when} at ${t.time}` : t.evening ? `${when}, this evening` : when;
+        alerts.push({
+          // The moment it goes off is the key, so moving the task (or making it an evening one) sets it again.
+          key: `task:${t.id}:${stamp(m)}`,
+          title: t.title,
+          body: m.again ? `Still to do. ${said}` : said,
+          url: `/?task=${encodeURIComponent(t.id)}`,
+          at: stamp(m),
+        });
+      }
     }
   }
 

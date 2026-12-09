@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { dayLabel, defaultWrapChoice, fromYmd, isWrapUpDue, planDayNumber, planDays, planEnd, type PlanData, type WrapChoice, dayInText } from '@kudo/shared';
+import { addDays, dayLabel, defaultWrapChoice, fromYmd, isWrapUpDue, planDayNumber, planDays, planEnd, type PlanData, type WrapChoice, dayInText } from '@kudo/shared';
 import { startNextPlan } from '../data/actions';
-import type { Task } from '../data/hooks';
+import { usePrefs, type Task } from '../data/hooks';
 import { linkProps, navigate } from '../lib/router';
 import { Button, KindRing, ProgressRing, Segmented } from './index';
 import { colourOf, type Lookup } from './tasks';
@@ -36,6 +36,34 @@ export function planProgress(tasks: readonly Task[], plan: PlanData): { done: nu
   return { done, total };
 }
 
+/** Tasks finished today, for the daily goal. */
+export function doneToday(tasks: readonly Task[], today: string): number {
+  const start = fromYmd(today).getTime();
+  const end = fromYmd(addDays(today, 1)).getTime();
+  return tasks.filter((t) => t.done && !t.deleted && t.doneAt !== null && t.doneAt >= start && t.doneAt < end).length;
+}
+
+/** The daily goal, in one quiet line: no streaks, no badges, nothing when it is off. */
+function DailyGoal({ tasks, today }: { tasks: readonly Task[]; today: string }) {
+  const goal = usePrefs().dailyGoal;
+  if (!goal) return null;
+  const done = doneToday(tasks, today);
+  return (
+    <p className="cap plan-goal">
+      <span aria-hidden="true">
+        <ProgressRing done={Math.min(done, goal)} total={goal} size={14} />
+      </span>
+      {done >= goal ? (
+        <>Today’s goal of {goal} is done</>
+      ) : (
+        <>
+          Today <span className="num">{done}</span> of <span className="num">{goal}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
 /** The plan's days in one strip: open tasks per day, today marked, a tap jumps to the day. */
 /** `days` off hides the strip of days, for views that already lay the days out. */
 export function PlanStrip({ tasks, plan, look, days = true }: { tasks: readonly Task[]; plan: PlanData; look: Lookup; days?: boolean }) {
@@ -55,6 +83,7 @@ export function PlanStrip({ tasks, plan, look, days = true }: { tasks: readonly 
           <p className="cap">
             {day > plan.length ? `Plan ended ${dayInText(planEnd(plan), today)}` : day < 1 ? `Starts ${dayInText(plan.start, today)}` : `Day ${day} of ${plan.length}`}, {range(plan)}
           </p>
+          <DailyGoal tasks={tasks} today={today} />
         </div>
         <a className={due ? 'btn primary plan-wrap' : 'link plan-wrap'} {...linkProps('/wrap-up')}>
           Wrap up plan

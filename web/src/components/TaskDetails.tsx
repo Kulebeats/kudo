@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, DismissCircle16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
-import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, taskAlertMoment, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData, dayInText, LABEL } from '@kudo/shared';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, MAX_MORE_REMINDERS, REMINDERS, REMIND_AGAIN, REPEATS, dayLabel, taskAlertMoments, stepProgress, type RemindAgain, type CloseReason, type Reminder, type Repeat, type TaskData, dayInText, LABEL } from '@kudo/shared';
 import {
   addStep,
   appendNotes,
@@ -30,20 +30,39 @@ const REPEAT_LABEL: Record<Repeat, string> = {
   yearly: 'Every year',
 };
 
-/** When the reminder will go off, in words. */
-function reminderText(task: Pick<TaskData, 'day' | 'time' | 'evening' | 'reminder'>, today: string): string {
-  const m = taskAlertMoment(task);
-  if (!m) return 'A reminder needs a day.';
+/** The device's wall clock, as "HH:MM". */
+function localTime(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** When the reminder will go off, in words. Times already gone today are left out. */
+function reminderText(task: Pick<TaskData, 'day' | 'time' | 'evening' | 'reminder' | 'moreReminders' | 'remindAgain'>, today: string, nowTime: string): string {
+  const all = taskAlertMoments(task);
+  if (!all.length) return 'A reminder needs a day.';
+  const ahead = all.filter((m) => m.day > today || (m.day === today && m.time >= nowTime));
+  const m = ahead[0] ?? all.at(-1)!;
   const when = `${dayLabel(m.day, today)} at ${m.time}`;
-  return `${m.day < today ? 'The reminder time has passed' : 'Reminds you'}: ${when}.`;
+  if (!ahead.length) return `The reminder time has passed: ${when}.`;
+  const more = ahead.length - 1;
+  return `Reminds you: ${when}${more ? `, then ${more} more ${more === 1 ? 'time' : 'times'}` : ''}.`;
 }
 
 const REMINDER_LABEL: Record<Reminder, string> = {
   none: 'None',
   'at-time': 'At the time',
   '10-min': '10 minutes before',
+  '30-min': '30 minutes before',
   '1-hour': '1 hour before',
+  '2-hours': '2 hours before',
   'day-before': 'The day before',
+  '2-days-before': '2 days before',
+};
+
+const AGAIN_LABEL: Record<RemindAgain, string> = {
+  '30-min': 'Every 30 minutes',
+  '1-hour': 'Every hour',
+  '3-hours': 'Every 3 hours',
 };
 
 /** Links found in notes, shown under them so they open with one tap. */
@@ -256,11 +275,64 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
             ))}
           </select>
         </div>
+        {task.reminder !== 'none' &&
+          task.moreReminders.map((r, i) => (
+            <div className="drow sub" key={i}>
+              <label htmlFor={`d-also-${i}`}>Also</label>
+              <select
+                id={`d-also-${i}`}
+                value={r}
+                onChange={(e) => {
+                  const v = e.target.value as Reminder;
+                  const next = v === 'none' ? task.moreReminders.filter((_, j) => j !== i) : task.moreReminders.map((x, j) => (j === i ? v : x));
+                  save({ moreReminders: [...new Set(next)] }, v === 'none' ? 'Removed a reminder' : 'Changed a reminder');
+                }}
+              >
+                {REMINDERS.map((x) => (
+                  <option key={x} value={x} disabled={x !== r && x !== 'none' && (x === task.reminder || task.moreReminders.includes(x))}>
+                    {x === 'none' ? 'Remove' : REMINDER_LABEL[x]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        {task.reminder !== 'none' && task.moreReminders.length < MAX_MORE_REMINDERS && (
+          <div className="drow sub">
+            <button
+              type="button"
+              className="link d-more"
+              onClick={() => {
+                const free = REMINDERS.find((x) => x !== 'none' && x !== task.reminder && !task.moreReminders.includes(x));
+                if (free) save({ moreReminders: [...task.moreReminders, free] }, 'Added a reminder');
+              }}
+            >
+              Add another reminder
+            </button>
+          </div>
+        )}
+        {task.reminder !== 'none' && (
+          <div className="drow sub">
+            <label htmlFor="d-again">Again until done</label>
+            <select
+              id="d-again"
+              value={task.remindAgain ?? ''}
+              onChange={(e) => save({ remindAgain: (e.target.value || null) as RemindAgain | null }, e.target.value ? 'Reminds you again until it’s done' : 'Reminds you once')}
+            >
+              <option value="">Off</option>
+              {REMIND_AGAIN.map((a) => (
+                <option key={a} value={a}>
+                  {AGAIN_LABEL[a]}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       {afterDeadline && <p className="d-warn">The planned day is after the deadline.</p>}
       {task.reminder !== 'none' && (
         <p className="cap d-meta">
-          {reminderText(task, today)}{' '}
+          {reminderText(task, today, localTime())}
+          {task.remindAgain ? ' Comes back until it’s done, up to 10 pm.' : ''}{' '}
           <a className="link" {...linkProps('/settings')}>
             Reminder settings
           </a>

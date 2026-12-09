@@ -25,10 +25,13 @@ const DENSITIES: readonly { value: Density; label: string }[] = [
   { value: 'compact', label: 'Compact' },
 ];
 
+const DAILY_GOALS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15];
+
 export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
   const { pref, contrast, light, density } = useTheme();
   const today = useToday();
   const plan = usePlan(today);
+  const prefs = usePrefs();
   const { state, install } = useInstall();
   const isPhone = useIsPhone();
   const [serverVersion, setServerVersion] = useState<string>();
@@ -99,6 +102,22 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
               </span>
             </label>
             <input id="plan-start" type="date" value={plan.start} onChange={(e) => e.target.value && void setPlanStart(plan, e.target.value)} />
+          </div>
+          <div className="row">
+            <label className="grow" htmlFor="daily-goal">
+              Daily goal
+              <span className="cap" style={{ marginLeft: 8 }}>
+                shown quietly beside the plan’s progress
+              </span>
+            </label>
+            <select id="daily-goal" value={prefs.dailyGoal} onChange={(e) => void setPrefs({ dailyGoal: Number(e.target.value) })}>
+              <option value={0}>Off</option>
+              {DAILY_GOALS.map((n) => (
+                <option key={n} value={n}>
+                  {n} tasks a day
+                </option>
+              ))}
+            </select>
           </div>
           <div className="row">
             <span className="grow">Kinds, lists and views</span>

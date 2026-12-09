@@ -13,6 +13,7 @@ import {
 import { setDone, updateTask } from "../data/actions";
 import { isOpen, type Kind, type List, type Task } from "../data/hooks";
 import { linger, unlinger, useLinger } from "../data/linger";
+import { toggleSelected, useSelected } from "../data/selection";
 import { openTask } from "../lib/router";
 import { useIsPhone } from "../lib/useIsPhone";
 import { RowGestures } from "./rowGestures";
@@ -88,6 +89,9 @@ export function TaskRow({
   const phase = phases.get(task.id);
   const [picking, setPicking] = useState(false);
   const isPhoneRow = useIsPhone();
+  const selected = useSelected();
+  const selecting = selected.size > 0;
+  const isSelected = selected.has(task.id);
   const steps = stepProgress(task.steps);
   const list = task.listId ? look.lists.get(task.listId) : undefined;
   const late = isOpen(task) && task.day !== null && task.day < look.today;
@@ -110,13 +114,20 @@ export function TaskRow({
           task.done && "done",
           task.closed && "closed",
           phase === "leaving" && "leaving",
+          isSelected && "selected",
         ]
           .filter(Boolean)
           .join(" ")}
         data-task={task.id}
       >
         <div className="row task">
-          {task.closed ? (
+          {selecting ? (
+            <span
+              className={`sel-box${isSelected ? " on" : ""}`}
+              aria-hidden="true"
+              onClick={() => toggleSelected(task.id)}
+            />
+          ) : task.closed ? (
             <span
               className="closed-mark"
               aria-hidden="true"
@@ -139,8 +150,17 @@ export function TaskRow({
           <button
             type="button"
             className="t-open"
-            onClick={() => openTask(task.id)}
-            aria-label={`Open “${task.title}”`}
+            onClick={(e) => {
+              // Ctrl, Cmd or Shift and a click picks rows to change together; once picking, a click picks.
+              if (selecting || e.ctrlKey || e.metaKey || e.shiftKey) {
+                e.preventDefault();
+                toggleSelected(task.id);
+              } else openTask(task.id);
+            }}
+            aria-label={
+              selecting ? `Select “${task.title}”` : `Open “${task.title}”`
+            }
+            aria-pressed={selecting ? isSelected : undefined}
           >
             <span className="t-main">
               <span className="t-title">
@@ -209,7 +229,7 @@ export function TaskRow({
               {task.deadline ? `by ${dayLabel(task.deadline, look.today)}` : ""}
             </span>
           </button>
-          {showPick && !task.day && !task.done && (
+          {showPick && !task.day && !task.done && !selecting && (
             <button
               type="button"
               className="pick"

@@ -2,6 +2,16 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.13 Act faster
+
+- Select several tasks and change them together. On the PC, Ctrl+click (Cmd+click on a Mac) a task, or right-click it and pick Select. On the phone, hold a task. Then tap more tasks to add them. The bar that shows can move them to today, tomorrow or any day, move them to a list, change their kind, mark them important, send them to the backlog, finish them or delete them. Every change comes with one Undo for all of them. “Select all” picks every task on the screen, and Esc or the cross stops selecting.
+- More than one reminder: in a task's details, “Add another reminder” adds up to three more, such as the day before as well as at the time. New choices: 30 minutes before, 2 hours before, 2 days before.
+- Reminders that come back until the task is done: “Again until done” can be every 30 minutes, every hour or every 3 hours. It starts after the last reminder and stops at 10 pm that day, or as soon as the task is finished or closed. These say “Still to do” on the phone.
+- The details say when the next reminder goes off and how many more follow. Times already gone today are left out.
+- A daily goal, off unless you set it: Settings > Plan > Daily goal. It shows as one quiet line under the plan's progress, such as “Today 2 of 5”, and “Today’s goal of 5 is done” once you reach it. No streaks, no badges, no sounds.
+- A repeating task's next copy keeps all its reminders, including the extra ones and the ones that come back.
+- Server: no migration. The server sends the extra reminders and the ones that come back by itself.
+
 ## 0.12 Organise
 
 - Important: one mark, not four levels. Type `!` (or `p1`) in quick add, or switch Important on in a task's details. Important tasks show a small flag and sit at the top of their group.

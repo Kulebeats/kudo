@@ -50,7 +50,7 @@ test('a task says when its reminder will go off', async ({ page }, info) => {
   await add(page, `${title} today 11pm`);
   await page.getByRole('button', { name: `Open “${title}”` }).click();
   await page.getByLabel('Reminder').selectOption('10-min');
-  await expect(page.getByText('Reminds you: Today at 22:50.')).toBeVisible();
+  await expect(page.getByText('Reminds you: Today at 22:50.').or(page.getByText('The reminder time has passed: Today at 22:50.'))).toBeVisible();
   await page.getByLabel('Reminder').selectOption('day-before');
   await expect(page.getByText('Reminds you: Yesterday at 23:00.').or(page.getByText('The reminder time has passed: Yesterday at 23:00.'))).toBeVisible();
 });
