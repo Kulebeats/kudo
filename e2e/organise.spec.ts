@@ -34,8 +34,13 @@ test('important and labelled tasks show in a saved view', async ({ page }, info)
   const synced = page.waitForResponse((r) => r.url().endsWith('/api/sync') && (r.request().postData() ?? '').includes(`"Waiting ${label}"`));
   await page.getByRole('button', { name: 'Add the view' }).click();
   expect((await synced).ok()).toBe(true);
-  await page.getByRole('link', { name: `Open Waiting ${label}` }).click();
-  await expect(page.getByRole('heading', { name: `Waiting ${label}`, level: 1 })).toBeVisible();
+  // Editing a saved view keeps the change.
+  await page.getByRole('button', { name: `Edit Waiting ${label}` }).click();
+  await page.locator('.view-form').getByLabel('Name', { exact: true }).fill(`Chasing ${label}`);
+  await page.getByRole('button', { name: 'Save the view' }).click();
+  await expect(page.getByRole('status')).toContainText(`Saved the view “Chasing`);
+  await page.getByRole('link', { name: `Open Chasing ${label}` }).click();
+  await expect(page.getByRole('heading', { name: `Chasing ${label}`, level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: `Open “${title}”` })).toBeVisible();
 });
 

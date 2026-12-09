@@ -120,6 +120,9 @@ function repeatCopy(t: TaskData): Partial<TaskData> & { title: string } {
     evening: t.evening,
     repeat: t.repeat,
     reminder: t.reminder,
+    important: t.important,
+    labels: t.labels,
+    sectionId: t.sectionId,
     notes: t.notes,
     steps: t.steps.map((s) => ({ ...s, id: newId(), done: false })),
   };

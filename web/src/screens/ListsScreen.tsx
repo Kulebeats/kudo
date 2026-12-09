@@ -86,7 +86,16 @@ type ViewFields = Omit<ViewData, 'order' | 'deleted'>;
 
 /** The parts of a saved view. Empty parts match every task. */
 function ViewForm({ start, kinds, lists, labels, submit, onDone }: { start: ViewFields; kinds: readonly Kind[]; lists: readonly List[]; labels: readonly string[]; submit: string; onDone: (v: ViewFields) => void }) {
-  const [v, setV] = useState(start);
+  // Only the parts a person edits: a saved view also carries its id, which is not a field to send back.
+  const [v, setV] = useState<ViewFields>(() => ({
+    name: start.name,
+    kindId: start.kindId,
+    listId: start.listId,
+    label: start.label,
+    important: start.important,
+    when: start.when,
+    words: start.words,
+  }));
   const set = (f: Partial<ViewFields>) => setV((x) => ({ ...x, ...f }));
   const id = useId();
   return (
@@ -369,7 +378,9 @@ export function ListsScreen({
                   <span className="cap row-note">{viewSummary(v, kinds, lists)}</span>
                 </span>
                 <span className="cap num">{tasks.filter((t) => inView(t, v, today)).length}</span>
-                <LinkButton onClick={() => setEditing(v.id)}>Edit</LinkButton>
+                <LinkButton onClick={() => setEditing(v.id)} aria-label={`Edit ${v.name}`}>
+                  Edit
+                </LinkButton>
                 <a className="icon-btn" aria-label={`Open ${v.name}`} {...linkProps(`/views/${v.id}`)}>
                   <ChevronRight16Regular />
                 </a>
