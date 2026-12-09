@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, type TaskData } from './model.js';
-import { dueAlerts, localMoment, taskAlertMoment } from './reminders.js';
+import { dueAlerts, localMoment, taskAlertMoment, taskAlertMoments } from './reminders.js';
 
 const prefs = DEFAULTS.prefs(0);
 const plan = { start: '2026-12-07', length: 14, deleted: false };
@@ -25,6 +25,23 @@ describe('taskAlertMoment', () => {
     expect(taskAlertMoment({ day: '2026-12-08', time: '00:30', evening: false, reminder: '1-hour' })).toEqual(at('2026-12-07', '23:30'));
     expect(taskAlertMoment({ day: '2026-12-08', time: null, evening: false, reminder: 'day-before' })).toEqual(at('2026-12-07', '09:00'));
     expect(taskAlertMoment({ day: '2026-12-08', time: null, evening: true, reminder: 'at-time' })).toEqual(at('2026-12-08', '18:00'));
+  });
+});
+
+describe('taskAlertMoments', () => {
+  const base = { day: '2026-12-08', time: '10:00', evening: false, reminder: 'at-time' as const, moreReminders: [], remindAgain: null };
+  it('adds the extra reminders, sorted and without the same minute twice', () => {
+    const ms = taskAlertMoments({ ...base, moreReminders: ['day-before', '30-min', 'at-time'] });
+    expect(ms.map((m) => `${m.day} ${m.time}`)).toEqual(['2026-12-07 10:00', '2026-12-08 09:30', '2026-12-08 10:00']);
+    expect(ms.every((m) => !m.again)).toBe(true);
+  });
+  it('comes back after the last reminder until 22:00 that day', () => {
+    const ms = taskAlertMoments({ ...base, time: '18:00', remindAgain: '1-hour' });
+    expect(ms.map((m) => m.time)).toEqual(['18:00', '19:00', '20:00', '21:00', '22:00']);
+    expect(ms.filter((m) => m.again)).toHaveLength(4);
+  });
+  it('does not come back without a reminder to start from', () => {
+    expect(taskAlertMoments({ ...base, reminder: 'none', remindAgain: '30-min' })).toEqual([]);
   });
 });
 
@@ -70,5 +87,14 @@ describe('dueAlerts keys', () => {
     const key = (t: typeof morning, time: string) =>
       dueAlerts({ tasks: [t], prefs, plan, from: at('2026-12-08', time === '09:00' ? '08:59' : '17:59'), to: at('2026-12-08', time) })[0]!.key;
     expect(key(morning, '09:00')).not.toBe(key(evening, '18:00'));
+  });
+});
+
+describe('dueAlerts for reminders that come back', () => {
+  it('says the task is still to do, and stops once it is done', () => {
+    const t = task('Pay the plumber', { day: '2026-12-08', time: '10:00', reminder: 'at-time', remindAgain: '3-hours' });
+    const window = { from: at('2026-12-08', '12:59'), to: at('2026-12-08', '13:00') };
+    expect(dueAlerts({ tasks: [t], prefs, plan, ...window }).map((a) => a.body)).toEqual(['Still to do. Today at 10:00']);
+    expect(dueAlerts({ tasks: [{ ...t, done: true }], prefs, plan, ...window })).toEqual([]);
   });
 });

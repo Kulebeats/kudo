@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
+import { BulkBar } from './components/BulkBar';
 import { TaskDetailsHost } from './components/TaskDetails';
 import { ToastHost } from './components/Toast';
 import { useKinds, useLists, useTasks, useTemplates, useViews } from './data/hooks';
+import { clearSelected } from './data/selection';
 import { clearDevice, startSync } from './data/store';
 import { matchRoute } from './lib/routes';
 import { usePath, useQueryParam } from './lib/router';
@@ -45,6 +47,8 @@ function SignedIn({ signOut, expired }: { signOut: () => Promise<void>; expired:
 
   useEffect(() => startSync(expired), [expired]);
   useEffect(registerExistingPush, []);
+  // A selection belongs to the screen it was made on.
+  useEffect(() => clearSelected(), [path]);
 
   // The device database opens in a moment; the shell waits for it rather than flashing empty screens.
   if (!kinds || !lists || !tasks || !views || !templates) return null;
@@ -58,6 +62,7 @@ function SignedIn({ signOut, expired }: { signOut: () => Promise<void>; expired:
       <title>{route.screen === 'plan' ? 'Lelo' : `${page.title} · Lelo`}</title>
       {isPhone ? <PhoneShell {...shared} /> : <PcShell {...shared} tasks={tasks} views={views} />}
       <TaskDetailsHost id={taskId} kinds={kinds} lists={lists} today={today} />
+      <BulkBar tasks={tasks} kinds={kinds} lists={lists} today={today} aboveBar={isPhone} />
       <ToastHost aboveBar={isPhone} />
     </>
   );

@@ -120,6 +120,8 @@ function repeatCopy(t: TaskData): Partial<TaskData> & { title: string } {
     evening: t.evening,
     repeat: t.repeat,
     reminder: t.reminder,
+    moreReminders: t.moreReminders,
+    remindAgain: t.remindAgain,
     important: t.important,
     labels: t.labels,
     sectionId: t.sectionId,
@@ -441,4 +443,38 @@ export async function acceptSuggestion(s: Suggestion, prefs: PrefsData, kinds: r
       return;
     }
   }
+}
+
+// ---- Several tasks at once ----
+
+const tasksText = (n: number) => (n === 1 ? '1 task' : `${n} tasks`);
+
+/** Changes several tasks and offers one Undo for all of them. */
+export async function changeTasks(tasks: readonly Task[], fields: Partial<TaskData> | ((t: Task) => Partial<TaskData>), text: (n: string) => string): Promise<void> {
+  const undo: (() => Promise<unknown>)[] = [];
+  for (const t of tasks) {
+    const before = await change('task', t.id, typeof fields === 'function' ? fields(t) : fields);
+    undo.push(() => change('task', t.id, before));
+  }
+  if (tasks.length) showToast({ text: text(tasksText(tasks.length)), undo: () => Promise.all(undo.map((u) => u())) });
+}
+
+/** Finishes several tasks. Repeating ones come back on their next day, as when finished one by one. */
+export async function finishTasks(tasks: readonly Task[]): Promise<void> {
+  const today = toYmd(new Date());
+  const now = Date.now();
+  const open = tasks.filter((t) => !t.done && !t.closed);
+  const undo: (() => Promise<unknown>)[] = [];
+  for (const t of open) {
+    const fields: Partial<TaskData> = { done: true, doneAt: now };
+    if (t.repeat) {
+      const { copy } = await createNext(t, today);
+      fields.nextId = copy;
+      undo.push(() => change('task', copy, { deleted: true }));
+    }
+    const before = await change('task', t.id, fields);
+    undo.push(() => change('task', t.id, before));
+  }
+  if (open.length) showToast({ text: `Finished ${tasksText(open.length)}`, undo: () => Promise.all(undo.map((u) => u())) });
+  if (open.length && typeof navigator.vibrate === 'function') navigator.vibrate(12);
 }

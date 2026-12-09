@@ -90,6 +90,8 @@ export interface PrefsData {
   dismissed: string[];
   /** Suggestion rules switched off. */
   muted: string[];
+  /** Tasks to finish a day, shown quietly beside the plan's progress. 0 is off. */
+  dailyGoal: number;
   deleted: boolean;
 }
 
@@ -122,8 +124,14 @@ export interface Step {
 export const REPEATS = ['daily', 'weekdays', 'weekly', 'monthly', 'yearly'] as const;
 export type Repeat = (typeof REPEATS)[number];
 
-export const REMINDERS = ['none', 'at-time', '10-min', '1-hour', 'day-before'] as const;
+export const REMINDERS = ['none', 'at-time', '10-min', '30-min', '1-hour', '2-hours', 'day-before', '2-days-before'] as const;
 export type Reminder = (typeof REMINDERS)[number];
+/** Up to this many reminders besides the first. */
+export const MAX_MORE_REMINDERS = 3;
+
+/** How often a reminder comes back while the task is still open, until 22:00 that day. */
+export const REMIND_AGAIN = ['30-min', '1-hour', '3-hours'] as const;
+export type RemindAgain = (typeof REMIND_AGAIN)[number];
 
 /** Why a task was closed without being done. */
 export const CLOSE_REASONS = ['not-needed', 'someone-else', 'could-not', 'other'] as const;
@@ -147,6 +155,10 @@ export interface TaskData {
   evening: boolean;
   repeat: Repeat | null;
   reminder: Reminder;
+  /** Reminders besides the first, such as a day before as well as at the time. */
+  moreReminders: Reminder[];
+  /** The reminder comes back this often until the task is done, up to 22:00 that day. */
+  remindAgain: RemindAgain | null;
   /** Marked as mattering most. Sorts first in its group. */
   important: boolean;
   /** Free tags across kinds and lists, without the "@". */
@@ -203,6 +215,8 @@ export function taskDefaults(now: number): TaskData {
     evening: false,
     repeat: null,
     reminder: 'none',
+    moreReminders: [],
+    remindAgain: null,
     important: false,
     labels: [],
     sectionId: null,
@@ -242,6 +256,7 @@ export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
     tripsHandled: [],
     dismissed: [],
     muted: [],
+    dailyGoal: 0,
     deleted: false,
   }),
 };
@@ -318,6 +333,7 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     tripsHandled: keys(200),
     dismissed: keys(500),
     muted: (v: unknown) => Array.isArray(v) && v.length <= 10 && v.every((x) => typeof x === 'string' && (SUGGEST_RULE_IDS as readonly string[]).includes(x)),
+    dailyGoal: (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 50,
     deleted: bool,
   },
   task: {
@@ -330,6 +346,9 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     evening: bool,
     repeat: nullable(oneOf(REPEATS)),
     reminder: oneOf(REMINDERS),
+    moreReminders: (v: unknown) =>
+      Array.isArray(v) && v.length <= MAX_MORE_REMINDERS && new Set(v).size === v.length && v.every((x) => x !== 'none' && oneOf(REMINDERS)(x)),
+    remindAgain: nullable(oneOf(REMIND_AGAIN)),
     important: bool,
     labels: isLabels,
     sectionId: nullable(id),
