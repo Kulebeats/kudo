@@ -1,3 +1,4 @@
+import { useFocus } from '../lib/focus';
 import { dayLabel } from '@kudo/shared';
 import { useState } from 'react';
 import { EmptyState, KindRing } from '../components';
@@ -52,6 +53,16 @@ export function PlanScreen({ tasks, kinds, look }: ScreenData) {
     </>
   );
   const views = <PlanViewSwitch view={view} phone={phone} onChange={setView} />;
+  const focus = useFocus() && !phone;
+  if (focus) {
+    return (
+      <>
+        <TableHead />
+        <TaskGroup title="Today" tasks={daytime} look={look} empty="Nothing planned for today." hideDay={false} />
+        {evening.length > 0 && <TaskGroup title="This evening" tasks={evening} look={look} />}
+      </>
+    );
+  }
   if (!tasks.some((t) => !t.backlog)) {
     return (
       <>

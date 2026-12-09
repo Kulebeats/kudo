@@ -126,3 +126,16 @@ describe('splitLines', () => {
     expect(splitLines('- milk\n* eggs\n\n1. bread\n• tea\n[ ] jam')).toEqual(['milk', 'eggs', 'bread', 'tea', 'jam']);
   });
 });
+
+describe('quick add: the words read as parts', () => {
+  it('lists each part as typed, for colouring', () => {
+    const p = parseQuickAdd('pay school fees by thu 3pm every month #groceries', ctx);
+    expect(p.tokens.map((t) => [t.type, t.text.trim()])).toEqual([
+      ['repeat', 'every month'],
+      ['deadline', 'by thu'],
+      ['time', '3pm'],
+      ['list', '#groceries'],
+    ]);
+    expect(parseQuickAdd('just a title', ctx).tokens).toEqual([]);
+  });
+});

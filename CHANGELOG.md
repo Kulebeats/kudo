@@ -2,6 +2,14 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.11 Look
+
+- A softer dark theme: charcoal instead of near-black, with the sidebar a step lighter than the page.
+- Light background in Settings: White, or Light grey (the page on a soft grey, the add box and panels on white). It applies whenever the light theme is on, including when the theme follows the system.
+- Density in Settings: Comfortable or Compact. Compact makes rows and controls shorter so more tasks fit; type sizes stay the same. Set on each device.
+- Quick add colours the words it reads as you type: the day and time in blue, a deadline in orange, a repeat in teal, a list in gold, a #kind in the kind's colour. Dropping a part takes its colour away.
+- Focus on the PC: the Focus button on the plan, or F, shows only today's tasks in one column, with the sidebar out of the way. Esc or F leaves it. The sidebar can still be folded away on any screen, as before.
+
 ## 0.10 Mail suggestions
 
 - Connections has a Mail section for Outlook and Gmail. Each needs an app of your own at Microsoft or Google first; the steps and the exact redirect address are on the screen. The client ID and secret are pasted there and stay on the server, like calendar links.
