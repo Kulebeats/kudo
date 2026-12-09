@@ -17,7 +17,7 @@ function span(e: CalendarEvent): string {
   return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MONTHS[b.getMonth()]}` : `${short(e.startDay)} – ${short(e.endDay)}`;
 }
 
-/** Calendar events for one day, read-only: they belong to Outlook or Google, not to KuDo. */
+/** Calendar events for one day, read-only: they belong to Outlook or Google, not to Lelo. */
 export function DayEvents({ events, day, compact, title }: { events: readonly CalendarEvent[]; day: string; compact?: boolean; title?: string }) {
   const list = eventsOn(events, day);
   if (!list.length) return null;

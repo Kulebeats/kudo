@@ -50,9 +50,9 @@
   line-height: var(--l16);
   font-weight: 600;
 }
-.wordmark svg {
+.wordmark .logo {
   flex: none;
-  color: var(--accent);
+  display: block;
 }
 
 .nav {

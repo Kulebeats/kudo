@@ -40,7 +40,7 @@ function recognitionClass(): RecognitionClass | null {
 export const dictationSupported = (): boolean => recognitionClass() !== null;
 
 const ERRORS: Record<string, string> = {
-  'not-allowed': 'KuDo can’t use the microphone. Allow it in the browser’s site settings, or use the mic on your keyboard.',
+  'not-allowed': 'Lelo can’t use the microphone. Allow it in the browser’s site settings, or use the mic on your keyboard.',
   'service-not-allowed': 'Voice entry is turned off in this browser. The mic on your keyboard still works.',
   'audio-capture': 'No microphone was found.',
   network: 'Voice entry needs an internet connection.',

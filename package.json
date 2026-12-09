@@ -1,9 +1,9 @@
 {
   "name": "kudo",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "type": "module",
-  "description": "KuDo, a to-do app for phone and PC",
+  "description": "Lelo, a to-do app for phone and PC",
   "workspaces": ["shared", "server", "web"],
   "engines": { "node": ">=22" },
   "scripts": {
@@ -16,7 +16,7 @@
     "e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run test",
     "db:generate": "npm run db:generate -w server",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "python3 scripts/make-icons.py"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

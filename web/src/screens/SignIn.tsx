@@ -18,7 +18,7 @@ export function SignIn({ onSignIn }: { onSignIn: (password: string) => Promise<v
     try {
       await onSignIn(password);
     } catch (err) {
-      setError(err instanceof HttpError ? err.message : 'KuDo cannot reach its server. Check the connection and try again.');
+      setError(err instanceof HttpError ? err.message : 'Lelo cannot reach its server. Check the connection and try again.');
       setBusy(false);
     }
   }
@@ -56,7 +56,7 @@ export function Unreachable({ onRetry }: { onRetry: () => void }) {
       <div className="gate-box enter">
         <Wordmark size={24} />
         <h1 className="h1">No connection</h1>
-        <p className="muted">KuDo cannot reach its server. Working without a connection arrives in version 0.4.</p>
+        <p className="muted">Lelo cannot reach its server. Working without a connection arrives in version 0.4.</p>
         <Button variant="primary" wide onClick={onRetry}>
           Try again
         </Button>

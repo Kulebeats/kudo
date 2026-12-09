@@ -1,10 +1,12 @@
-# KuDo
+# Lelo
 
 Kule's to-do app for phone and PC, replacing Microsoft To Do. An installable web app (PWA) with its own server.
 
-Current version: **0.2** (tasks: smart quick add, steps, notes, kinds, lists, backlog, and sync between phone and PC). See [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.9.2**. See [CHANGELOG.md](CHANGELOG.md).
 
-- What KuDo is and does: [docs/SPEC.md](docs/SPEC.md)
+Lelo was called KuDo until 0.9.2. The repository, the server folder, the database and the `KUDO_*` settings keep the old name, so nothing has to move.
+
+- What Lelo is and does: [docs/SPEC.md](docs/SPEC.md)
 - How it gets built, version by version: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
 - How versions and tags work: [VERSIONING.md](VERSIONING.md)
 - Design source of truth: the prototype canvas at https://claude.ai/artifact/K9u17mbZu1nNyvZhjaj857. A snapshot of its source is kept in `design/prototype/` on the PC only; `.gitignore` keeps it out of this public repository because its sample tasks hold real names.
@@ -26,7 +28,7 @@ docker compose exec app node server/dist/scripts/set-password.js
 
 It asks for the new password and signs every device out.
 
-Installing to a phone's home screen needs an `https` address, so it works on `localhost` on the PC but not over the network until KuDo is behind a domain with HTTPS. `deploy/Caddyfile.example` shows the proxy site for that.
+Installing to a phone's home screen needs an `https` address, so it works on `localhost` on the PC but not over the network until Lelo is behind a domain with HTTPS. `deploy/Caddyfile.example` shows the proxy site for that.
 
 ## Develop
 

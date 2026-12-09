@@ -139,7 +139,7 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
     perAddress.fail(address);
     overall.fail('all');
     const account = await findAccount(db);
-    if (!account) return fail(res, 503, 'KuDo has no account yet. Set KUDO_PASSWORD on the server and restart it.');
+    if (!account) return fail(res, 503, 'Lelo has no account yet. Set KUDO_PASSWORD on the server and restart it.');
     if (!(await verifyPassword(password, account.passwordHash))) {
       return fail(res, 401, 'That password is not right.');
     }
@@ -196,7 +196,7 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
   api.post('/push/test', requireSession, async (req, res) => {
     const endpoint: unknown = (req.body as { endpoint?: unknown } | undefined)?.endpoint;
     if (typeof endpoint !== 'string' || endpoint.length > 2000) return fail(res, 400, 'Say which device.');
-    const result = await sendTest(db, endpoint, { title: 'Notifications are on', body: 'Reminders from KuDo will look like this.', url: '/settings', tag: 'test' }, sender);
+    const result = await sendTest(db, endpoint, { title: 'Notifications are on', body: 'Reminders from Lelo will look like this.', url: '/settings', tag: 'test' }, sender);
     if (result.ok) return res.json({ sent: 1 });
     if (result.reason !== 'refused') return fail(res, 404, 'This device is not signed up for notifications. Turn them off and on again.');
     const said = result.status ? `answered ${result.status}` : 'couldn’t be reached';

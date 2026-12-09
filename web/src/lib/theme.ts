@@ -46,7 +46,7 @@ function apply(): void {
 }
 
 media.addEventListener('change', apply);
-// Another KuDo window changed the setting.
+// Another Lelo window changed the setting.
 window.addEventListener('storage', (e) => {
   if (e.key !== THEME_KEY && e.key !== CONTRAST_KEY) return;
   const t = read(THEME_KEY);

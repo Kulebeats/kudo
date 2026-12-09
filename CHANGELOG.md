@@ -2,6 +2,13 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.9.2 Lelo
+
+- The app is now called Lelo, with a new icon: a teal and gold star on navy. It shows on the home screen, in the browser tab, beside the name in the app, and as the small icon on Android notifications.
+- The packing list for trips is now Kule's own: belt, socks, boxers and watches under clothes, deodorant, toothpaste and perfumes under toiletries, and no medicines. A list already edited in Settings is left as it is.
+- Inside, nothing else changes: the address, the data on each device, the sign-in and the server settings stay as they were.
+- On a phone where the app is already installed, Chrome updates the name and icon the next time it checks the app, usually within a day, and may ask to confirm the change. Removing the app and installing it again does it at once.
+
 ## 0.9.1 Reminder test
 
 - "Send a test" now says what happened: "Sent" with what to check if nothing appears, or the notification service's answer if it refused. Before, a successful test showed nothing.

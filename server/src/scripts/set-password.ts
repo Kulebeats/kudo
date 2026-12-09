@@ -1,4 +1,4 @@
-// Sets or changes the KuDo password and signs every device out.
+// Sets or changes the Lelo password and signs every device out.
 // The password is read from standard input so it never appears in the process list or shell history.
 import { createInterface } from 'node:readline/promises';
 import { setPassword } from '../auth/account.js';

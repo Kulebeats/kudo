@@ -99,7 +99,7 @@ function morningSummary(tasks: readonly Task[], plan: PlanData, day: Ymd, time: 
   return {
     key: `morning:${day}`,
     title: today ? `Today: ${today} planned` : 'Nothing planned for today',
-    body: parts.join(' ') || 'Open KuDo to plan the day.',
+    body: parts.join(' ') || 'Open Lelo to plan the day.',
     url: '/',
     at: `${day}T${time}`,
   };

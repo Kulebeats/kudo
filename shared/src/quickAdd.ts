@@ -2,7 +2,7 @@ import { addDays, fromYmd, toYmd, type Ymd } from './dates.js';
 import type { Repeat } from './model.js';
 
 // Smart quick add. Reads one line such as "call bank fri 3pm" or "pay school fees by thu #projects"
-// and splits it into a title and the parts KuDo understood. Every part can be changed afterwards.
+// and splits it into a title and the parts Lelo understood. Every part can be changed afterwards.
 
 export interface Named {
   id: string;
@@ -24,7 +24,7 @@ export interface Parsed {
   repeat: Repeat | null;
   listId: string | null;
   kindId: string | null;
-  /** True when the kind came from the words, not from a #name. KuDo still shows it so it can be changed. */
+  /** True when the kind came from the words, not from a #name. Lelo still shows it so it can be changed. */
   kindGuessed: boolean;
 }
 
@@ -48,7 +48,7 @@ const WD = Object.keys(WEEKDAYS).sort((a, b) => b.length - a.length).join('|');
 const MON = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join('|');
 const COUNT = `\\d{1,3}|${Object.keys(COUNTS).join('|')}`;
 
-// One date, in any of the forms KuDo reads. Named groups say which form matched.
+// One date, in any of the forms Lelo reads. Named groups say which form matched.
 const DATE =
   `(?:(?<today>today)|(?<tomorrow>tomorrow|tmrw|tmr)|(?<next>next)\\s+(?<nwd>${WD})|(?<wd>${WD})` +
   `|in\\s+(?<n>${COUNT})\\s+(?<unit>days?|weeks?)` +

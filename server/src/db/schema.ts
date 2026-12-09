@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
-/** KuDo has one account. The table exists so the password is stored hashed, not in a settings file. */
+/** Lelo has one account. The table exists so the password is stored hashed, not in a settings file. */
 export const users = pgTable('users', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
   username: text('username').notNull().unique(),
@@ -80,7 +80,7 @@ export const pushSent = pgTable(
   (t) => [index('push_sent_sent_at_idx').on(t.sentAt)],
 );
 
-/** Calendars KuDo reads by their private (ICS) link. The link is a secret: it never goes back to a device. */
+/** Calendars Lelo reads by their private (ICS) link. The link is a secret: it never goes back to a device. */
 export const calendars = pgTable('calendars', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),

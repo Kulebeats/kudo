@@ -1,30 +1,30 @@
-# KuDo build plan
+# Lelo build plan
 
-7 December 2026. This plan takes KuDo from an empty folder to v1.0 in ten versions. Each version ends with something Kule can open on the phone and the PC, and each is tagged in git. No app code exists yet. The spec is `docs/SPEC.md`.
+7 December 2026. This plan takes Lelo from an empty folder to v1.0 in ten versions. Each version ends with something Kule can open on the phone and the PC, and each is tagged in git. No app code exists yet. The spec is `docs/SPEC.md`.
 
-The hard date behind the plan: Microsoft To Do's apps stop on 30 June 2027. The aim is to be living in KuDo well before then, with To Do kept only as a backup.
+The hard date behind the plan: Microsoft To Do's apps stop on 30 June 2027. The aim is to be living in Lelo well before then, with To Do kept only as a backup.
 
 ## 1. The versions at a glance
 
 | Version | Name | What Kule can do when it is done |
 | --- | --- | --- |
-| 0.1 | Foundation, live on the server | Open KuDo at its own web address, sign in, install it on the phone and the PC, and see the empty app shell in light and dark |
+| 0.1 | Foundation, live on the server | Open Lelo at its own web address, sign in, install it on the phone and the PC, and see the empty app shell in light and dark |
 | 0.2 | Tasks | Add tasks with smart quick add, edit them, add steps and notes, tick them off, use lists and the backlog |
 | 0.3 | The plan | Run a 14-day plan: Today, the week, planning undated tasks, rollover, repeat, the day-14 wrap-up |
-| 0.4 | Offline and control | Use KuDo with no signal, search, use the keyboard, right-click and swipes, change settings |
+| 0.4 | Offline and control | Use Lelo with no signal, search, use the keyboard, right-click and swipes, change settings |
 | 0.5 | Plan views | See the whole plan at once: Week and Calendar on the PC (drag a task onto a day), Day and Calendar on the phone |
 | 0.6 | Reminders | Get alerts at a task's time, the morning summary, the evening nudge and deadline warnings |
 | 0.7 | Calendars | See Outlook and Google events on phone and PC, inside the plan views, and get the trip packing-list prompt |
 | 0.8 | Suggested | Accept or dismiss quiet suggestions from mail, the calendar and stale tasks |
 | 0.9 | Insights | Read this plan's Insights, including why tasks were closed |
-| 0.10 | Release candidate | Use KuDo every day for two weeks beside To Do while faults are fixed |
-| 1.0 | KuDo replaces To Do | Stop opening To Do |
+| 0.10 | Release candidate | Use Lelo every day for two weeks beside To Do while faults are fixed |
+| 1.0 | Lelo replaces To Do | Stop opening To Do |
 
-Tasks come before integrations on purpose. From 0.3 KuDo is usable day to day, so every later version is tested by real use.
+Tasks come before integrations on purpose. From 0.3 Lelo is usable day to day, so every later version is tested by real use.
 
 ## 2. Proposed stack
 
-KuDo uses the same family of tools as Kule's other apps (React, Vite, Express and PostgreSQL with Drizzle), so they share one database server, one way of deploying and one set of habits.
+Lelo uses the same family of tools as Kule's other apps (React, Vite, Express and PostgreSQL with Drizzle), so they share one database server, one way of deploying and one set of habits.
 
 | Layer | Choice | Why |
 | --- | --- | --- |
@@ -36,8 +36,8 @@ KuDo uses the same family of tools as Kule's other apps (React, Vite, Express an
 | Sync | A change log pushed and pulled over the API, last change wins per field | Simple and enough for one person on two devices. Built into the data layer from 0.2 so offline is not bolted on later. |
 | Server | Node.js, Express, TypeScript | Same as Kule's other apps. |
 | Database | PostgreSQL with Drizzle | Same as Kule's other apps. One PostgreSQL server holds a separate database per app. |
-| Sign-in to KuDo | One account (Kule), password plus a long-lived session on each device | Single user. No public sign-up. |
-| Reminders | Web Push from a small scheduler on the server | Alerts arrive when KuDo is closed. On an iPhone this needs KuDo added to the home screen. |
+| Sign-in to Lelo | One account (Kule), password plus a long-lived session on each device | Single user. No public sign-up. |
+| Reminders | Web Push from a small scheduler on the server | Alerts arrive when Lelo is closed. On an iPhone this needs Lelo added to the home screen. |
 | Outlook | Microsoft Graph with an app registration that allows personal accounts | Calendar, mail and the To Do import all come through Graph. |
 | Google | Google Calendar and Gmail APIs with a Google Cloud project | Read-only scopes. |
 | Tests | Vitest for logic (quick-add parsing, repeat, rollover, sync), Playwright for the main flows at phone and PC sizes | The date and sync rules are where mistakes hurt. |
@@ -53,7 +53,7 @@ v1 on the PC is the same installable web app, installed from Edge or Chrome. It 
 
 ## 3. Hosting
 
-One Oracle Cloud server runs KuDo beside Kule's other apps.
+One Oracle Cloud server runs Lelo beside Kule's other apps.
 
 ```
 Internet (HTTPS)
@@ -73,16 +73,16 @@ Internet (HTTPS)
 
 ### What already exists on the server (checked 7 December 2026)
 
-The server already runs another of Kule's apps with the layout above: Ubuntu with Docker Compose, Caddy with automatic HTTPS certificates, PostgreSQL and a nightly database backup. It has 2 CPUs and 12 GB of memory, which is enough for KuDo beside it.
+The server already runs another of Kule's apps with the layout above: Ubuntu with Docker Compose, Caddy with automatic HTTPS certificates, PostgreSQL and a nightly database backup. It has 2 CPUs and 12 GB of memory, which is enough for Lelo beside it.
 
-So 0.1 does not build hosting from nothing. It adds KuDo as its own Compose project with its own database, and adds one site to Caddy. The Caddy change is made only with Kule's go-ahead at that moment, and nothing belonging to the other app is touched.
+So 0.1 does not build hosting from nothing. It adds Lelo as its own Compose project with its own database, and adds one site to Caddy. The Caddy change is made only with Kule's go-ahead at that moment, and nothing belonging to the other app is touched.
 
 Checks and gaps to close in 0.1:
 
 - **The server must move or be paid for.** The Oracle account is a Free Trial, ending around 15 December 2026. The current server's shape is `VM.Standard.E5.Flex` (AMD x86, 1 OCPU, 12 GB), which is a paid shape. Oracle reclaims it a few days after the trial ends. There are two ways forward, and Kule is deciding between them:
     - **Move to `VM.Standard.A1.Flex` (ARM).** This is the Always Free shape. The console showed a free allowance of up to 2 OCPU and 12 GB in total on 7 December 2026. It costs nothing, but everything on the server has to be rebuilt for ARM and moved across, including the other app's data.
     - **Upgrade the account and keep E5.Flex.** Nothing moves, and the server is billed monthly.
-- **Images for both processors.** Until that is decided, every KuDo container image is built for both `linux/amd64` and `linux/arm64`, so the same version tag runs on either server. No dependency without builds for both is used.
+- **Images for both processors.** Until that is decided, every Lelo container image is built for both `linux/amd64` and `linux/arm64`, so the same version tag runs on either server. No dependency without builds for both is used.
 - **Backups off the server.** Today they stay on the same disk.
 - **A domain.** There is no owned domain yet.
 
@@ -102,7 +102,7 @@ Numbers in brackets are v1 review items. Every version ends the same way: tests 
 - Sign-in.
 - Server set up: Docker Compose, Caddy, PostgreSQL, HTTPS, nightly backup, deploy from a tag.
 
-Done when: Kule opens the web address on the phone, signs in, adds KuDo to the home screen, and sees the empty shell match the prototype in light and dark. The same on the PC.
+Done when: Kule opens the web address on the phone, signs in, adds Lelo to the home screen, and sees the empty shell match the prototype in light and dark. The same on the PC.
 
 ### 0.2 Tasks
 
@@ -116,7 +116,7 @@ Done when: Kule opens the web address on the phone, signs in, adds KuDo to the h
 - The tick that lingers, then slides out (20). Undo on every change.
 - Phone titles wrap to two lines (7). Empty states for lists and kinds (19).
 
-Done when: Kule can keep a real list of tasks in KuDo for a day, on both devices, and both show the same thing.
+Done when: Kule can keep a real list of tasks in Lelo for a day, on both devices, and both show the same thing.
 
 ### 0.3 The plan
 
@@ -129,7 +129,7 @@ Done when: Kule can keep a real list of tasks in KuDo for a day, on both devices
 - The day-14 wrap-up: Carry, Backlog or Drop, then "Start the next plan", with Undo.
 - Folding sections and screen transitions (21). Phone header shrink and week swipe (6).
 
-Done when: Kule plans a real fortnight in KuDo and starts using it daily. The wrap-up is tested with a short test plan rather than by waiting 14 days.
+Done when: Kule plans a real fortnight in Lelo and starts using it daily. The wrap-up is tested with a short test plan rather than by waiting 14 days.
 
 ### 0.4 Offline and control
 
@@ -151,7 +151,7 @@ Added on 8 December 2026 at Kule's request, ahead of reminders. The PC Plan scre
 - A switch for each in Settings.
 - Built 8 December 2026: the server checks every minute and keeps a record of what it sent, so nothing goes twice. The signing keys are made on first start and kept in the database; no new settings are needed on the server.
 
-Done when: an alert set for a given minute arrives on the locked phone and on the PC with KuDo closed.
+Done when: an alert set for a given minute arrives on the locked phone and on the PC with Lelo closed.
 
 ### 0.7 Calendars
 
@@ -162,7 +162,7 @@ Done when: an alert set for a given minute arrives on the locked phone and on th
 - The trip packing-list prompt and the packing list template.
 - Built 8 December 2026 without a Microsoft or Google sign-in: each calendar is added by its private ICS link, which Outlook and Google both offer. The server reads the link every 15 minutes, keeps it to itself and never sends it to a device. Mail still needs the sign-ins, so it waits for 0.8 or later. The packing list is a starter list edited in Settings.
 
-Done when: Kule's real calendar for the next two weeks shows correctly in KuDo, and switching an account off hides its events.
+Done when: Kule's real calendar for the next two weeks shows correctly in Lelo, and switching an account off hides its events.
 
 ### 0.8 Suggested
 
@@ -170,7 +170,7 @@ Done when: Kule's real calendar for the next two weeks shows correctly in KuDo, 
 - Mail suggestions from Outlook and Gmail: flagged or starred emails, bills, deliveries, school emails.
 - Calendar suggestions: a preparation task before an event.
 - The stale-task nudge.
-- "View the email", "Stop suggesting these", and the page that lists what KuDo reads (19).
+- "View the email", "Stop suggesting these", and the page that lists what Lelo reads (19).
 - The Personal Finance app shown in Connections as "later".
 - Built 8 December 2026 without mail: rules over the tasks and the calendars, worked out on the device. Deadlines coming up, trips, getting ready for events, tasks that keep waiting, and tasks that come back. Turned-down suggestions and switched-off rules sync in prefs. Mail needs the Microsoft and Google sign-ins and moves to a later version.
 
@@ -180,11 +180,11 @@ Done when: a week of Kule's real mail produces suggestions worth accepting, and 
 
 - Insights for the current plan: the framing question, four headline figures, the by-kind table, the watch-list, the done list, the records behind each figure, and the limits footer.
 - Import from Microsoft To Do: lists, tasks, steps, due dates, reminders and repeats, with a preview screen where Kule decides what each To Do list becomes (13).
-- Import of the 17 tasks from the old KuDo page.
+- Import of the 17 tasks from the old Lelo page.
 - First-run flow: sign in, import, first plan (19).
 - Built 8 December 2026: the Insights screen for the current plan. The To Do import was done separately (255 tasks brought in), so the import screen and the old-page import are no longer needed; the first-run flow moves to the release candidate.
 
-Done when: everything Kule wants from To Do is in KuDo, checked by count against To Do.
+Done when: everything Kule wants from To Do is in Lelo, checked by count against To Do.
 
 ### 0.10 Release candidate
 
@@ -195,7 +195,7 @@ Done when: everything Kule wants from To Do is in KuDo, checked by count against
 
 Done when: a full week passes with no fault that sends Kule back to To Do.
 
-### 1.0 KuDo replaces To Do
+### 1.0 Lelo replaces To Do
 
 - Remaining fixes from 0.9.
 - The final safety export from Microsoft To Do, kept as an archive.
@@ -217,7 +217,7 @@ The folder `C:\Dev\kudo` holds the documents today. Git is initialised and the f
 ## 7. Needed from Kule
 
 1. A go-ahead on this plan, or changes to it.
-2. A private GitHub repository for KuDo (Claude can create it when asked).
+2. A private GitHub repository for Lelo (Claude can create it when asked).
 3. The Oracle server's details and a way in, at the start of 0.1.
-4. A domain or subdomain for KuDo.
+4. A domain or subdomain for Lelo.
 5. Answers to the open questions at the end of the spec.

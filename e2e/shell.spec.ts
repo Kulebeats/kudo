@@ -112,7 +112,7 @@ test('is installable: manifest, icons and a service worker', async ({ page, requ
   await page.goto('/');
   const href = await page.locator('link[rel="manifest"]').getAttribute('href');
   const manifest = await (await request.get(href!)).json();
-  expect(manifest).toMatchObject({ name: 'KuDo', display: 'standalone', start_url: '/' });
+  expect(manifest).toMatchObject({ name: 'Lelo', display: 'standalone', start_url: '/' });
   for (const icon of manifest.icons as { src: string }[]) {
     const res = await request.get(icon.src);
     expect(res.status(), icon.src).toBe(200);

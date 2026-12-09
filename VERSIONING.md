@@ -1,4 +1,4 @@
-# How KuDo is versioned
+# How Lelo is versioned
 
 One folder, one git repository, one tag per version. There is no folder per version.
 
@@ -24,7 +24,7 @@ C:\Dev\kudo
   CHANGELOG.md         one entry per version
   VERSIONING.md        this file
   docs\
-    SPEC.md            what KuDo is and does
+    SPEC.md            what Lelo is and does
     BUILD-PLAN.md      versions 0.1 to 1.0, stack and hosting
   design\
     prototype\         snapshot of the prototype source (reference only, kept out of git)
