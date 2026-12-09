@@ -513,6 +513,17 @@ dialog.panel.sheet {
   font-size: var(--t12);
   color: var(--text3);
 }
+.t-label {
+  color: var(--slate);
+}
+.t-flag {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  color: var(--now);
+}
 .t-meta {
   display: none;
 }
@@ -692,6 +703,12 @@ dialog.panel.sheet {
 }
 .tok-kind {
   --tok: var(--text3);
+}
+.tok-important {
+  --tok: var(--now);
+}
+.tok-label {
+  --tok: var(--slate);
 }
 .qa textarea::placeholder {
   color: var(--text3);
@@ -931,6 +948,7 @@ dialog.panel.screen {
   min-width: 0;
 }
 .drow select,
+.drow input.d-labels,
 .drow input[type='date'],
 .drow input[type='time'] {
   min-height: calc(var(--control) - 8px);
@@ -1070,6 +1088,36 @@ dialog.panel.screen {
 }
 .d-meta {
   margin-top: 16px;
+}
+
+/* Sections under a list, saved views and templates, in the kinds and lists editor. */
+.sec-row {
+  padding-left: 24px;
+}
+.section-add {
+  margin-top: 16px;
+}
+.list-tools select,
+.view-form select,
+.tpl-edit select {
+  max-width: 320px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.view-form {
+  margin: 8px 0 16px;
+}
+.view-form .view-important {
+  max-width: 560px;
+  padding: 0;
+}
+.tpl-edit {
+  margin: 0 0 16px 4px;
 }
 
 /* Kinds and lists editor */

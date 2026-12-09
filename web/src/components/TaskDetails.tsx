@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown16Regular, ArrowUp16Regular, Delete16Regular, Dismiss16Regular, Add16Regular, DismissCircle16Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
-import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, taskAlertMoment, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData, dayInText } from '@kudo/shared';
+import { CLOSE_REASONS, CLOSE_REASON_TEXT, REMINDERS, REPEATS, dayLabel, taskAlertMoment, stepProgress, type CloseReason, type Reminder, type Repeat, type TaskData, dayInText, LABEL } from '@kudo/shared';
 import {
   addStep,
   appendNotes,
@@ -20,7 +20,7 @@ import { useTask, type Kind, type List, type Task } from '../data/hooks';
 import { useDictation } from '../lib/dictation';
 import { closeTask, linkProps } from '../lib/router';
 import { useIsPhone } from '../lib/useIsPhone';
-import { Button, IconButton, Panel, Tick } from './index';
+import { Button, IconButton, Panel, Switch, Tick } from './index';
 
 const REPEAT_LABEL: Record<Repeat, string> = {
   daily: 'Every day',
@@ -103,6 +103,35 @@ function useDraft(value: string, save: (v: string) => void) {
   };
 }
 
+/** Labels as typed words: "waiting, home" or "@waiting @home". Saved on leaving the box. */
+function LabelsRow({ task, onSave }: { task: Task; onSave: (labels: string[]) => void }) {
+  const shown = task.labels.map((l) => `@${l}`).join(' ');
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const next = [...new Set(draft.split(/[\s,]+/).map((w) => w.replace(/^@/, '').toLowerCase()).filter((w) => LABEL.test(w)))].slice(0, 10);
+    setDraft(null);
+    if (next.join(' ') !== task.labels.join(' ')) onSave(next);
+  };
+  return (
+    <div className="drow">
+      <label htmlFor="d-labels">Labels</label>
+      <input
+        id="d-labels"
+        type="text"
+        className="d-labels"
+        placeholder="@waiting @home"
+        autoComplete="off"
+        value={draft ?? shown}
+        onFocus={() => setDraft(shown)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+    </div>
+  );
+}
+
 export function TaskDetailsHost({ id, kinds, lists, today }: { id: string | null; kinds: readonly Kind[]; lists: readonly List[]; today: string }) {
   const task = useTask(id);
   const isPhone = useIsPhone();
@@ -119,6 +148,7 @@ export function TaskDetailsHost({ id, kinds, lists, today }: { id: string | null
 
 function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonly Kind[]; lists: readonly List[]; today: string }) {
   const kind = kinds.find((k) => k.id === task.kindId);
+  const list = lists.find((l) => l.id === task.listId);
   const steps = stepProgress(task.steps);
   const save = (fields: Partial<TaskData>, text?: string) => void updateTask(task, fields, text);
   const title = useDraft(task.title, (v) => v.trim() && save({ title: v.trim() }, 'Renamed the task'));
@@ -167,7 +197,7 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
         </div>
         <div className="drow">
           <label htmlFor="d-list">List</label>
-          <select id="d-list" value={task.listId ?? ''} onChange={(e) => save({ listId: e.target.value || null }, 'Changed the list')}>
+          <select id="d-list" value={task.listId ?? ''} onChange={(e) => save({ listId: e.target.value || null, sectionId: null }, 'Changed the list')}>
             <option value="">No list</option>
             {lists.map((l) => (
               <option key={l.id} value={l.id}>
@@ -176,6 +206,24 @@ function TaskDetails({ task, kinds, lists, today }: { task: Task; kinds: readonl
             ))}
           </select>
         </div>
+        {list && list.sections.length > 0 && (
+          <div className="drow">
+            <label htmlFor="d-section">Section</label>
+            <select id="d-section" value={task.sectionId ?? ''} onChange={(e) => save({ sectionId: e.target.value || null }, 'Changed the section')}>
+              <option value="">No section</option>
+              {list.sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className="drow">
+          <span className="label">Important</span>
+          <Switch label="Important" checked={task.important} onChange={(on) => save({ important: on }, on ? 'Marked important' : 'No longer important')} />
+        </div>
+        <LabelsRow task={task} onSave={(labels) => save({ labels }, 'Changed the labels')} />
         <DateRow id="d-day" label="Day" value={task.day} today={today} onChange={(day) => save(day ? { day, backlog: false } : { day: null, time: null, evening: false }, day ? 'Changed the day' : 'Cleared the day')} />
         <div className="drow">
           <label htmlFor="d-time">Time</label>

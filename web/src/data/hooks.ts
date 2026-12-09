@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSyncExternalStore } from 'react';
-import { DEFAULTS, PLAN_ID, PREFS_ID, defaultPlan, taskDefaults, type KindData, type ListData, type PlanData, type PrefsData, type StoredRecord, type TaskData } from '@kudo/shared';
+import { DEFAULTS, PLAN_ID, PREFS_ID, defaultPlan, taskDefaults, type KindData, type ListData, type PlanData, type PrefsData, type StoredRecord, type TaskData, type TemplateData, type ViewData } from '@kudo/shared';
 import { db, subscribeSync, syncStatus } from './store';
 
 export interface Kind extends KindData {
@@ -10,6 +10,12 @@ export interface List extends ListData {
   id: string;
 }
 export interface Task extends TaskData {
+  id: string;
+}
+export interface View extends ViewData {
+  id: string;
+}
+export interface Template extends TemplateData {
   id: string;
 }
 
@@ -34,7 +40,31 @@ export function useKinds(): Kind[] | undefined {
 }
 
 export function useLists(): List[] | undefined {
-  return useLiveQuery(async () => flatten<ListData>(await db.records.where('type').equals('list').toArray()).filter((l) => !l.deleted).sort(byOrder));
+  return useLiveQuery(async () =>
+    flatten<ListData>(await db.records.where('type').equals('list').toArray())
+      .map((l) => ({ ...DEFAULTS.list(0), ...l }))
+      .filter((l) => !l.deleted)
+      .sort(byOrder),
+  );
+}
+
+/** Saved views in their order. */
+export function useViews(): View[] | undefined {
+  return useLiveQuery(async () =>
+    flatten<ViewData>(await db.records.where('type').equals('view').toArray())
+      .map((v) => ({ ...DEFAULTS.view(0), ...v }))
+      .filter((v) => !v.deleted)
+      .sort(byOrder),
+  );
+}
+
+export function useTemplates(): Template[] | undefined {
+  return useLiveQuery(async () =>
+    flatten<TemplateData>(await db.records.where('type').equals('template').toArray())
+      .map((t) => ({ ...DEFAULTS.template(0), ...t }))
+      .filter((t) => !t.deleted)
+      .sort(byOrder),
+  );
 }
 
 /** Every task that is not deleted, done or not. */

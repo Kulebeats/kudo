@@ -3,7 +3,7 @@ import { isHm, isYmd } from './dates.js';
 // Everything Lelo stores is a record: a kind, a list or a task. Each field syncs on its own,
 // and the latest change to a field wins. Deleting sets `deleted`, so the deletion syncs too.
 
-export type RecordType = 'kind' | 'list' | 'task' | 'plan' | 'prefs';
+export type RecordType = 'kind' | 'list' | 'task' | 'plan' | 'prefs' | 'view' | 'template';
 
 /** Colours a kind can take. Each is a CSS token with a light and a dark value. */
 export const KIND_COLOURS = ['people', 'work', 'errands', 'slate', 'teal', 'gold'] as const;
@@ -16,8 +16,45 @@ export interface KindData {
   deleted: boolean;
 }
 
+/** A named part of a list, such as "Dairy" in Groceries. */
+export interface Section {
+  id: string;
+  name: string;
+}
+
 export interface ListData {
   name: string;
+  order: number;
+  /** In their order. A task in the list names one by id, or none. */
+  sections: Section[];
+  deleted: boolean;
+}
+
+/** When a saved view's tasks are planned. */
+export const VIEW_WHEN = ['any', 'today', 'week', 'late', 'undated'] as const;
+export type ViewWhen = (typeof VIEW_WHEN)[number];
+
+/** A saved view: a named filter over the open tasks, kept in the sidebar. Empty parts match everything. */
+export interface ViewData {
+  name: string;
+  kindId: string | null;
+  listId: string | null;
+  label: string | null;
+  important: boolean;
+  when: ViewWhen;
+  /** Words the title or notes must contain. */
+  words: string;
+  order: number;
+  deleted: boolean;
+}
+
+/** A template: lines that become one task with steps, or one task each, in a list or the plan. */
+export interface TemplateData {
+  name: string;
+  items: string;
+  asSteps: boolean;
+  kindId: string | null;
+  listId: string | null;
   order: number;
   deleted: boolean;
 }
@@ -110,6 +147,12 @@ export interface TaskData {
   evening: boolean;
   repeat: Repeat | null;
   reminder: Reminder;
+  /** Marked as mattering most. Sorts first in its group. */
+  important: boolean;
+  /** Free tags across kinds and lists, without the "@". */
+  labels: string[];
+  /** The section of its list, if the list has sections. */
+  sectionId: string | null;
   notes: string;
   steps: Step[];
   done: boolean;
@@ -135,9 +178,11 @@ export interface DataOf {
   task: TaskData;
   plan: PlanData;
   prefs: PrefsData;
+  view: ViewData;
+  template: TemplateData;
 }
 
-export type AnyData = KindData | ListData | TaskData | PlanData | PrefsData;
+export type AnyData = KindData | ListData | TaskData | PlanData | PrefsData | ViewData | TemplateData;
 
 export interface StoredRecord<T extends RecordType = RecordType> {
   id: string;
@@ -158,6 +203,9 @@ export function taskDefaults(now: number): TaskData {
     evening: false,
     repeat: null,
     reminder: 'none',
+    important: false,
+    labels: [],
+    sectionId: null,
     notes: '',
     steps: [],
     done: false,
@@ -177,7 +225,9 @@ export function taskDefaults(now: number): TaskData {
 
 export const DEFAULTS: { [T in RecordType]: (now: number) => DataOf[T] } = {
   kind: () => ({ name: '', colour: 'slate', order: 0, deleted: false }),
-  list: () => ({ name: '', order: 0, deleted: false }),
+  list: () => ({ name: '', order: 0, sections: [], deleted: false }),
+  view: () => ({ name: '', kindId: null, listId: null, label: null, important: false, when: 'any', words: '', order: 0, deleted: false }),
+  template: () => ({ name: '', items: '', asSteps: true, kindId: null, listId: null, order: 0, deleted: false }),
   task: taskDefaults,
   plan: () => ({ start: '2026-01-05', length: 14, deleted: false }),
   prefs: () => ({
@@ -218,6 +268,15 @@ const keys = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= ma
 /** Kept here as well as in suggest.ts, so the model has no import from it. */
 const SUGGEST_RULE_IDS = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school'] as const;
 
+/** A label: letters, digits, "-" and "_", up to 30. */
+export const LABEL = /^[\p{L}\p{N}_-]{1,30}$/u;
+const isLabels = (v: unknown) => Array.isArray(v) && v.length <= 10 && v.every((x) => typeof x === 'string' && LABEL.test(x));
+
+function isSections(v: unknown): boolean {
+  if (!Array.isArray(v) || v.length > 30) return false;
+  return v.every((s) => s !== null && typeof s === 'object' && id((s as Section).id) && nonEmpty(60)((s as Section).name) && Object.keys(s).length === 2);
+}
+
 function isSteps(v: unknown): boolean {
   if (!Array.isArray(v) || v.length > 100) return false;
   return v.every(
@@ -233,7 +292,19 @@ function isSteps(v: unknown): boolean {
 
 const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boolean } } = {
   kind: { name: nonEmpty(60), colour: oneOf(KIND_COLOURS), order: num, deleted: bool },
-  list: { name: nonEmpty(60), order: num, deleted: bool },
+  list: { name: nonEmpty(60), order: num, sections: isSections, deleted: bool },
+  view: {
+    name: nonEmpty(60),
+    kindId: nullable(id),
+    listId: nullable(id),
+    label: nullable((v: unknown) => typeof v === 'string' && LABEL.test(v)),
+    important: bool,
+    when: oneOf(VIEW_WHEN),
+    words: text(100),
+    order: num,
+    deleted: bool,
+  },
+  template: { name: nonEmpty(60), items: text(4000), asSteps: bool, kindId: nullable(id), listId: nullable(id), order: num, deleted: bool },
   plan: { start: isYmd, length: (v: unknown) => PLAN_LENGTHS.includes(v as 7), deleted: bool },
   prefs: {
     timeZone: isTimeZone,
@@ -259,6 +330,9 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
     evening: bool,
     repeat: nullable(oneOf(REPEATS)),
     reminder: oneOf(REMINDERS),
+    important: bool,
+    labels: isLabels,
+    sectionId: nullable(id),
     notes: text(20_000),
     steps: isSteps,
     done: bool,
@@ -277,7 +351,7 @@ const FIELDS: { [T in RecordType]: { [K in keyof DataOf[T]]: (v: unknown) => boo
 };
 
 export function isRecordType(v: unknown): v is RecordType {
-  return v === 'kind' || v === 'list' || v === 'task' || v === 'plan' || v === 'prefs';
+  return v === 'kind' || v === 'list' || v === 'task' || v === 'plan' || v === 'prefs' || v === 'view' || v === 'template';
 }
 
 export function isRecordId(v: unknown): v is string {

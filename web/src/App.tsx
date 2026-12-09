@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { TaskDetailsHost } from './components/TaskDetails';
 import { ToastHost } from './components/Toast';
-import { useKinds, useLists, useTasks } from './data/hooks';
+import { useKinds, useLists, useTasks, useTemplates, useViews } from './data/hooks';
 import { clearDevice, startSync } from './data/store';
 import { matchRoute } from './lib/routes';
 import { usePath, useQueryParam } from './lib/router';
@@ -40,21 +40,23 @@ function SignedIn({ signOut, expired }: { signOut: () => Promise<void>; expired:
   const kinds = useKinds();
   const lists = useLists();
   const tasks = useTasks();
+  const views = useViews();
+  const templates = useTemplates();
 
   useEffect(() => startSync(expired), [expired]);
   useEffect(registerExistingPush, []);
 
   // The device database opens in a moment; the shell waits for it rather than flashing empty screens.
-  if (!kinds || !lists || !tasks) return null;
+  if (!kinds || !lists || !tasks || !views || !templates) return null;
 
   const route = matchRoute(path);
-  const page = pageFor(route, { tasks, kinds, lists, today, signOut });
+  const page = pageFor(route, { tasks, kinds, lists, views, templates, today, signOut });
   const shared = { page, path, kinds, lists, today };
 
   return (
     <>
       <title>{route.screen === 'plan' ? 'Lelo' : `${page.title} · Lelo`}</title>
-      {isPhone ? <PhoneShell {...shared} /> : <PcShell {...shared} tasks={tasks} />}
+      {isPhone ? <PhoneShell {...shared} /> : <PcShell {...shared} tasks={tasks} views={views} />}
       <TaskDetailsHost id={taskId} kinds={kinds} lists={lists} today={today} />
       <ToastHost aboveBar={isPhone} />
     </>

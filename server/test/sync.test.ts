@@ -147,6 +147,17 @@ describe('the sync endpoint', () => {
     expect(res.body.more).toBe(false);
   });
 
+  it('takes saved views and templates', async () => {
+    const agent = await signedIn();
+    const ops = [
+      { id: 'test-v1', type: 'view', fields: { name: 'Waiting', label: 'waiting', important: true, when: 'week', words: '', kindId: null, listId: null, order: 1 }, at: 1000 },
+      { id: 'test-tp1', type: 'template', fields: { name: 'Month end', items: 'Pay rent\nSend invoices', asSteps: false, listId: null, kindId: null, order: 1 }, at: 1000 },
+    ];
+    const res = await agent.post('/api/sync').send({ since: 0, ops }).expect(200);
+    const types = (res.body as { records: { id: string; type: string }[] }).records.filter((r) => r.id.startsWith('test-')).map((r) => r.type);
+    expect(types.sort()).toEqual(['template', 'view']);
+  });
+
   it('refuses bad changes and says why', async () => {
     const agent = await signedIn();
     const bad = async (ops: unknown, why: RegExp) => {
