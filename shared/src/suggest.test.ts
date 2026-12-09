@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEvent } from './calendar.js';
 import { checkFields, DEFAULTS, type TaskData } from './model.js';
+import type { MailItem } from './mail.js';
 import { repeatFromGaps, suggestions, SUGGEST_RULES } from './suggest.js';
 
 const DAY = 86_400_000;
@@ -82,6 +83,20 @@ describe('suggestions', () => {
     expect(repeatFromGaps([0, DAY, 2 * DAY])).toBe('daily');
     expect(repeatFromGaps([0, 7 * DAY, 15 * DAY])).toBe('weekly');
     expect(repeatFromGaps([0, 30 * DAY, 61 * DAY])).toBe('monthly');
+  });
+
+  it('turns picked-out mail into suggestions, leaving out what is past', () => {
+    const m = (over: Partial<MailItem>): MailItem => ({
+      id: 'acc:1', accountId: 'acc', provider: 'microsoft', kind: 'bill', from: 'City Power <b@power.example>',
+      subject: 'December bill', preview: '', receivedDay: '2026-12-07', link: null, due: '2026-12-15', ...over,
+    });
+    const mail = [m({}), m({ id: 'acc:2', due: '2026-12-01' }), m({ id: 'acc:3', kind: 'delivery', due: null, receivedDay: '2026-12-01' }), m({ id: 'acc:4', kind: 'school', due: null, receivedDay: today })];
+    const got = suggestions({ tasks: [], events: [], mail, today, prefs, now });
+    expect(got.map((s) => [s.rule, s.key, s.why])).toEqual([
+      ['bill', 'mail:acc:1', 'In Outlook, yesterday. Due Tue 15 Dec. A task to pay it, three days before?'],
+      ['school', 'mail:acc:4', 'In Outlook, today. A task for it?'],
+    ]);
+    expect(suggestions({ tasks: [], events: [], mail, today, prefs: { ...prefs, muted: ['bill'] }, now }).map((s) => s.rule)).toEqual(['school']);
   });
 
   it('accepts exactly these rules in synced prefs', () => {

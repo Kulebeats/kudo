@@ -1,5 +1,6 @@
 import { addDays, dayInText, daysBetween, type Ymd } from './dates.js';
 import { tripKey, upcomingTrips, type CalendarEvent } from './calendar.js';
+import { MAIL_PROVIDER_NAME, type MailItem } from './mail.js';
 import type { PrefsData, Repeat, TaskData } from './model.js';
 
 /**
@@ -7,7 +8,7 @@ import type { PrefsData, Repeat, TaskData } from './model.js';
  * changed until it is accepted. A suggestion turned down stays turned down (its key is kept), and
  * a whole rule can be switched off.
  */
-export const SUGGEST_RULES = ['deadline', 'trip', 'prep', 'stale', 'repeat'] as const;
+export const SUGGEST_RULES = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school'] as const;
 export type SuggestRule = (typeof SUGGEST_RULES)[number];
 
 export const SUGGEST_RULE_TEXT: Record<SuggestRule, { name: string; reads: string }> = {
@@ -16,6 +17,9 @@ export const SUGGEST_RULE_TEXT: Record<SuggestRule, { name: string; reads: strin
   prep: { name: 'Getting ready for events', reads: 'A meeting, appointment or exam on your calendar in the next week.' },
   stale: { name: 'Tasks that keep waiting', reads: 'A task a week past its day, or three weeks in the plan with no day.' },
   repeat: { name: 'Tasks that come back', reads: 'A task you have finished at least twice before that doesn’t repeat.' },
+  bill: { name: 'Bills by email', reads: 'A bill, invoice or renewal in your mail, planned three days before it’s due.' },
+  delivery: { name: 'Deliveries', reads: 'A parcel or order on its way, from your mail.' },
+  school: { name: 'School mail', reads: 'Mail from school that asks for something: a form, a payment, something to bring.' },
 };
 
 type TaskLike = TaskData & { id: string };
@@ -29,7 +33,8 @@ export type Suggestion =
   | (Base & { rule: 'stale'; task: TaskLike })
   | (Base & { rule: 'repeat'; task: TaskLike; repeat: Repeat })
   | (Base & { rule: 'trip'; event: CalendarEvent })
-  | (Base & { rule: 'prep'; event: CalendarEvent; title: string });
+  | (Base & { rule: 'prep'; event: CalendarEvent; title: string })
+  | (Base & { rule: 'bill' | 'delivery' | 'school'; mail: MailItem });
 
 const PREP_WORDS = /\b(meeting|review|interview|presentation|present|pitch|exam|appointment|dentist|doctor|clinic|workshop|talk|board|training|webinar|demo|hearing|viva|defen[cs]e)\b/i;
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -49,6 +54,7 @@ export function repeatFromGaps(times: readonly number[]): Repeat {
 export function suggestions(input: {
   tasks: readonly TaskLike[];
   events: readonly CalendarEvent[];
+  mail?: readonly MailItem[];
   today: Ymd;
   prefs: Pick<PrefsData, 'tripsHandled' | 'dismissed' | 'muted'>;
   now: number;
@@ -104,6 +110,23 @@ export function suggestions(input: {
     offered.add(name);
     const repeat = repeatFromGaps(done);
     out.push({ rule: 'repeat', key: `repeat:${name}`.slice(0, 300), task: t, repeat, why: `Finished ${done.length} times before. Make it repeat ${REPEAT_WORD[repeat]}?` });
+  }
+
+  for (const m of input.mail ?? []) {
+    // Past its due date, or a delivery from days ago: most likely dealt with already.
+    if ((m.due && m.due < today) || (m.kind === 'delivery' && daysBetween(m.receivedDay, today) > 3)) continue;
+    const why =
+      m.kind === 'bill'
+        ? m.due && m.due >= today
+          ? `Due ${dayInText(m.due, today)}. A task to pay it, three days before?`
+          : 'A task to pay it?'
+        : m.kind === 'delivery'
+          ? 'A reminder to look out for it today?'
+          : m.due && m.due >= today
+            ? `Needed by ${dayInText(m.due, today)}. A task for it?`
+            : 'A task for it?';
+    const got = daysBetween(m.receivedDay, today) <= 0 ? 'today' : dayInText(m.receivedDay, today);
+    out.push({ rule: m.kind, key: `mail:${m.id}`, mail: m, why: `In ${MAIL_PROVIDER_NAME[m.provider]}, ${got}. ${why}` });
   }
 
   const muted = new Set(prefs.muted);

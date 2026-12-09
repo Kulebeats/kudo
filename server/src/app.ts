@@ -10,6 +10,7 @@ import { createSession, deleteSession, findSession, type SessionUser } from './a
 import type { Config } from './config.js';
 import type { Db } from './db/client.js';
 import { BadCalendar, Calendars, type FetchText } from './calendar.js';
+import { BadMail, isProvider, Mail } from './mail.js';
 import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendTest, webPushSender, type Sender } from './push.js';
 import { BadSync, readSyncRequest, sync } from './sync.js';
 
@@ -34,9 +35,10 @@ function fail(res: Response, status: number, error: string): void {
   res.status(status).json({ error } satisfies ApiError);
 }
 
-export function createApp(config: Config, db: Db, options: { sender?: Sender; fetchCalendar?: FetchText; calendars?: Calendars } = {}) {
+export function createApp(config: Config, db: Db, options: { sender?: Sender; fetchCalendar?: FetchText; calendars?: Calendars; mail?: Mail } = {}) {
   const sender = options.sender ?? webPushSender;
   const cals = options.calendars ?? new Calendars(db, options.fetchCalendar);
+  const mail = options.mail ?? new Mail(db);
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -242,6 +244,91 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
     const to = req.query.to;
     if (!isYmd(from) || !isYmd(to) || from > to) return fail(res, 400, 'Give from and to as days.');
     res.json(await cals.events(from, to));
+  });
+
+  // Mail, for suggestions. App IDs, secrets and tokens stay here; devices see addresses and picked-out messages.
+  const mailError = (res: Response, err: unknown) => {
+    if (err instanceof BadMail) return fail(res, 400, err.message);
+    throw err;
+  };
+  // Behind Caddy the request reaches here over plain http; the address people use is https.
+  const origin = (req: Request) => {
+    const forwarded = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]!.trim();
+    return `${forwarded === 'https' ? 'https' : req.protocol}://${req.get('host')}`;
+  };
+
+  api.get('/mail', requireSession, async (req, res) => {
+    res.json(await mail.status(origin(req)));
+  });
+
+  api.post('/mail/apps/:provider', requireSession, async (req, res) => {
+    const provider = req.params.provider;
+    if (!isProvider(provider)) return fail(res, 404, 'No such mail service.');
+    try {
+      await mail.saveApp(provider, (req.body ?? {}) as Record<string, unknown>);
+      res.json(await mail.status(origin(req)));
+    } catch (err) {
+      mailError(res, err);
+    }
+  });
+
+  api.post('/mail/apps/:provider/remove', requireSession, async (req, res) => {
+    const provider = req.params.provider;
+    if (!isProvider(provider)) return fail(res, 404, 'No such mail service.');
+    await mail.removeApp(provider);
+    res.json(await mail.status(origin(req)));
+  });
+
+  // A page the browser is sent to (not a fetch), so it answers with redirects back to Connections.
+  const back = (res: Response, params: Record<string, string>) => res.redirect(303, `/connections?${new URLSearchParams(params)}`);
+
+  api.get('/mail/:provider/start', async (req, res) => {
+    const provider = req.params.provider;
+    if (!isProvider(provider)) return fail(res, 404, 'No such mail service.');
+    if (!req.session) return res.redirect(303, '/');
+    try {
+      res.redirect(303, await mail.start(provider, `${origin(req)}/api/mail/${provider}/callback`, req.session.sessionId));
+    } catch (err) {
+      if (err instanceof BadMail) return back(res, { mailError: err.message });
+      throw err;
+    }
+  });
+
+  api.get('/mail/:provider/callback', async (req, res) => {
+    const provider = req.params.provider;
+    if (!isProvider(provider)) return fail(res, 404, 'No such mail service.');
+    if (!req.session) return res.redirect(303, '/');
+    try {
+      const email = await mail.finish(provider, req.query as Record<string, unknown>, req.session.sessionId);
+      void mail.check(true).catch(console.error);
+      back(res, { mailAdded: email });
+    } catch (err) {
+      if (err instanceof BadMail) return back(res, { mailError: err.message });
+      throw err;
+    }
+  });
+
+  api.post('/mail/accounts/:id', requireSession, async (req, res) => {
+    try {
+      if (!(await mail.setEnabled(String(req.params.id), (req.body as { enabled?: unknown } | undefined)?.enabled))) return fail(res, 404, 'No such account.');
+      res.json(await mail.status(origin(req)));
+    } catch (err) {
+      mailError(res, err);
+    }
+  });
+
+  api.post('/mail/accounts/:id/remove', requireSession, async (req, res) => {
+    await mail.removeAccount(String(req.params.id));
+    res.json(await mail.status(origin(req)));
+  });
+
+  api.post('/mail/check', requireSession, async (req, res) => {
+    await mail.check(true);
+    res.json(await mail.status(origin(req)));
+  });
+
+  api.get('/mail/items', requireSession, async (_req, res) => {
+    res.json({ items: await mail.items() });
   });
 
   api.use((_req, res) => fail(res, 404, 'Not found.'));

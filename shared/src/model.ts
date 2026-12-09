@@ -216,7 +216,7 @@ const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string'
 
 const keys = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 300);
 /** Kept here as well as in suggest.ts, so the model has no import from it. */
-const SUGGEST_RULE_IDS = ['deadline', 'trip', 'prep', 'stale', 'repeat'] as const;
+const SUGGEST_RULE_IDS = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school'] as const;
 
 function isSteps(v: unknown): boolean {
   if (!Array.isArray(v) || v.length > 100) return false;

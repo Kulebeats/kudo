@@ -1,4 +1,4 @@
-import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, SUGGEST_RULE_TEXT, type CalendarEvent, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, mailTask, MAIL_PROVIDER_NAME, SUGGEST_RULE_TEXT, type CalendarEvent, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task } from './hooks';
@@ -344,6 +344,22 @@ export async function acceptSuggestion(s: Suggestion, prefs: PrefsData, kinds: r
       return updateTask(s.task, { repeat: s.repeat }, `${quote(s.task.title)} repeats ${repeatWord(s.repeat)}`);
     case 'trip':
       return addPackingList(s.event, prefs, kinds, today);
+    case 'bill':
+    case 'delivery':
+    case 'school': {
+      const m = s.mail;
+      const before = prefs.dismissed;
+      await setPrefs({ dismissed: [...before, s.key].slice(-500) });
+      const plan = mailTask(m, today);
+      const errands = kinds.find((k) => k.id === 'errands')?.id ?? null;
+      const from = m.from.replace(/\s*<[^>]*>/, '') || 'the sender';
+      const notes = [`From ${MAIL_PROVIDER_NAME[m.provider]}: “${m.subject}” from ${from}, ${dayInText(m.receivedDay, today)}.`, m.preview, m.link ? `View the email: ${m.link}` : '']
+        .filter(Boolean)
+        .join('\n\n')
+        .slice(0, 5000);
+      await addTask({ ...plan, kindId: s.rule === 'school' ? null : errands, notes }, kinds, () => setPrefs({ dismissed: before }));
+      return;
+    }
     case 'prep': {
       // Offered once: a finished get-ready task shouldn't bring the suggestion back.
       const before = prefs.dismissed;

@@ -17,7 +17,11 @@ The hard date behind the plan: Microsoft To Do's apps stop on 30 June 2027. The 
 | 0.7 | Calendars | See Outlook and Google events on phone and PC, inside the plan views, and get the trip packing-list prompt |
 | 0.8 | Suggested | Accept or dismiss quiet suggestions from mail, the calendar and stale tasks |
 | 0.9 | Insights | Read this plan's Insights, including why tasks were closed |
-| 0.10 | Release candidate | Use Lelo every day for two weeks beside To Do while faults are fixed |
+| 0.10 | Mail suggestions | Get quiet suggestions from Outlook and Gmail: bills, deliveries and school mail |
+| 0.11 | Look | Pick a light grey or a softer dark theme, a compact density, see quick-add words in colour, fold the sidebar away or focus on one list |
+| 0.12 | Organise | Mark priority, split a list into sections, save views with optional labels, and start a list from a template |
+| 0.13 | Act faster | Select several tasks to change at once, add extra or repeating reminders, and keep a quiet daily goal |
+| 0.14 | Release candidate | Use Lelo every day for two weeks beside To Do while faults are fixed |
 | 1.0 | Lelo replaces To Do | Stop opening To Do |
 
 Tasks come before integrations on purpose. From 0.3 Lelo is usable day to day, so every later version is tested by real use.
@@ -180,13 +184,26 @@ Done when: a week of Kule's real mail produces suggestions worth accepting, and 
 
 - Insights for the current plan: the framing question, four headline figures, the by-kind table, the watch-list, the done list, the records behind each figure, and the limits footer.
 - Import from Microsoft To Do: lists, tasks, steps, due dates, reminders and repeats, with a preview screen where Kule decides what each To Do list becomes (13).
-- Import of the 17 tasks from the old Lelo page.
+- Import of the 17 tasks from the old KuDo page.
 - First-run flow: sign in, import, first plan (19).
 - Built 8 December 2026: the Insights screen for the current plan. The To Do import was done separately (255 tasks brought in), so the import screen and the old-page import are no longer needed; the first-run flow moves to the release candidate.
 
 Done when: everything Kule wants from To Do is in Lelo, checked by count against To Do.
 
-### 0.10 Release candidate
+### 0.10 Mail suggestions
+
+- Connections: Outlook and Gmail, each through an app of Kule's own (a Microsoft Entra app registration for personal accounts, a Google OAuth client). The client ID and secret are pasted in Connections and stay on the server.
+- Read-only access (Mail.Read, gmail.readonly). The server reads sender, subject and preview of new inbox mail every 15 minutes and keeps only what a rule picks out, for two weeks.
+- Rules: bills (planned three days before the due date the mail names), deliveries, school mail that asks for something. Each has its own switch in Suggested.
+- Built 9 December 2026.
+
+Done when: a week of Kule's real mail produces suggestions worth accepting, and none that add themselves.
+
+### 0.11 to 0.13
+
+Picked by Kule on 9 December 2026 from a comparison with Todoist: see the CHANGELOG as each one is built.
+
+### 0.14 Release candidate
 
 - Two weeks of daily use by Kule, with To Do kept only as a backup.
 - Fixes from that use. No new features.
@@ -197,7 +214,7 @@ Done when: a full week passes with no fault that sends Kule back to To Do.
 
 ### 1.0 Lelo replaces To Do
 
-- Remaining fixes from 0.9.
+- Remaining fixes from the release candidate.
 - The final safety export from Microsoft To Do, kept as an archive.
 - Tag v1.0.0.
 

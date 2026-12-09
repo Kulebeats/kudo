@@ -1,4 +1,4 @@
-import type { ApiError, CalendarEventsResponse, CalendarInfo, Health, Me } from '@kudo/shared';
+import type { ApiError, CalendarEventsResponse, CalendarInfo, Health, MailItemsResponse, MailProvider, MailStatus, Me, MicrosoftAudience } from '@kudo/shared';
 
 export class HttpError extends Error {
   constructor(
@@ -49,4 +49,11 @@ export const api = {
   updateCalendar: (id: string, fields: { enabled?: boolean; name?: string }) => call<CalendarInfo>('POST', `/calendars/${encodeURIComponent(id)}`, fields),
   removeCalendar: (id: string) => call<void>('POST', `/calendars/${encodeURIComponent(id)}/remove`),
   events: (from: string, to: string) => call<CalendarEventsResponse>('GET', `/calendar/events?from=${from}&to=${to}`),
+  mail: () => call<MailStatus>('GET', '/mail'),
+  saveMailApp: (provider: MailProvider, fields: { clientId: string; clientSecret: string; audience?: MicrosoftAudience }) => call<MailStatus>('POST', `/mail/apps/${provider}`, fields),
+  removeMailApp: (provider: MailProvider) => call<MailStatus>('POST', `/mail/apps/${provider}/remove`),
+  updateMailAccount: (id: string, enabled: boolean) => call<MailStatus>('POST', `/mail/accounts/${encodeURIComponent(id)}`, { enabled }),
+  removeMailAccount: (id: string) => call<MailStatus>('POST', `/mail/accounts/${encodeURIComponent(id)}/remove`),
+  checkMail: () => call<MailStatus>('POST', '/mail/check'),
+  mailItems: () => call<MailItemsResponse>('GET', '/mail/items'),
 };
