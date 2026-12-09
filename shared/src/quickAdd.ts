@@ -85,6 +85,14 @@ function dateFrom(g: Record<string, string | undefined>, today: Ymd, afterToday 
   return toYmd(d);
 }
 
+const DUE = new RegExp(`\\b(?:due(?:\\s+(?:on|by|date))?|pay(?:able)?\\s+by|by|before|deadline|no later than)[:\\s]+(?:the\\s+|on\\s+)?(?:${DATE})(?![\\p{L}\\d])`, 'iu');
+
+/** A date said after "due", "by" or "before" anywhere in a text, such as "payment due 15 Dec". */
+export function dueDateIn(text: string, today: Ymd): Ymd | null {
+  const m = DUE.exec(text.replace(/\s+/g, ' '));
+  return m?.groups ? dateFrom(m.groups, today, true) : null;
+}
+
 function timeFrom(hour: number, minute: number, meridiem: string | undefined): string | null {
   let h = hour;
   const m = meridiem?.toLowerCase();

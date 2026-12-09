@@ -2,6 +2,18 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.10 Mail suggestions
+
+- Connections has a Mail section for Outlook and Gmail. Each needs an app of your own at Microsoft or Google first; the steps and the exact redirect address are on the screen. The client ID and secret are pasted there and stay on the server, like calendar links.
+- Sign in with Microsoft or Google once per account. Lelo asks only to read mail (Mail.Read, gmail.readonly) and never sends or changes anything.
+- Every 15 minutes the server reads the sender, subject and preview of new inbox mail and keeps only the messages a rule picks out, for two weeks:
+  - Bills: a bill, invoice, statement or renewal, with the due date when the mail says one. The task is planned three days before it, with the due date as its deadline.
+  - Deliveries: a parcel or order on its way.
+  - School: mail from school that asks for something, such as a form, a payment or something to bring.
+- They show in Suggested with “View the email”, “Add task” and “Not now”, and each rule has its own switch. Bills past their due date and deliveries older than three days aren't offered.
+- Each account can be switched off or signed out. “Read mail now” reads at once.
+- Server: tables mail_accounts and mail_items (migration 0005_mail). No new settings in .env.
+
 ## 0.9.2 Lelo
 
 - The app is now called Lelo, with a new icon: a teal and gold star on navy. It shows on the home screen, in the browser tab, beside the name in the app, and as the small icon on Android notifications.

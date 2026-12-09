@@ -149,7 +149,7 @@ export function parseIcs(text: string, calendarId: string, window: { from: numbe
   return out;
 }
 
-async function ownerTimeZone(db: Db): Promise<string> {
+export async function ownerTimeZone(db: Db): Promise<string> {
   const rows = await db.select().from(records).where(eq(records.id, PREFS_ID));
   return ({ ...DEFAULTS.prefs(0), ...(rows[0]?.data ?? {}) } as PrefsData).timeZone;
 }

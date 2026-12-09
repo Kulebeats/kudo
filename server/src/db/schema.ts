@@ -89,3 +89,32 @@ export const calendars = pgTable('calendars', {
   enabled: boolean('enabled').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Mail accounts Lelo reads for suggestions. The refresh token is a secret: it never goes back to a
+ * device. Signing out of the account in Lelo deletes the row and its messages.
+ */
+export const mailAccounts = pgTable('mail_accounts', {
+  id: text('id').primaryKey(),
+  provider: text('provider').notNull(),
+  email: text('email').notNull(),
+  refreshToken: text('refresh_token').notNull(),
+  enabled: boolean('enabled').notNull().default(true),
+  checkedAt: timestamp('checked_at', { withTimezone: true }),
+  error: text('error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Messages a mail rule picked out, kept for two weeks. Only sender, subject and preview are kept. */
+export const mailItems = pgTable(
+  'mail_items',
+  {
+    id: text('id').primaryKey(),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => mailAccounts.id, { onDelete: 'cascade' }),
+    data: jsonb('data').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('mail_items_received_at_idx').on(t.receivedAt)],
+);

@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { classifyMail, mailTask, senderName, type MailItem } from './mail.js';
+import { dueDateIn } from './quickAdd.js';
+
+const today = '2026-12-09';
+const mail = (subject: string, preview = '', from = 'Sender <a@b.example>') => classifyMail({ subject, preview, from }, today);
+
+describe('mail rules', () => {
+  it('picks out bills with their due date, but not receipts', () => {
+    expect(mail('Your December bill is ready', 'Amount due K450. Payment due 15 Dec.')).toEqual({ kind: 'bill', due: '2026-12-15' });
+    expect(mail('Invoice INV-2041', 'Please pay by 20/12.')).toEqual({ kind: 'bill', due: '2026-12-20' });
+    expect(mail('Thank you for your payment', 'Your bill has been paid.')).toBeNull();
+    expect(mail('Receipt for your invoice')).toBeNull();
+  });
+
+  it('picks out deliveries on their way, not ones already delivered', () => {
+    expect(mail('Your parcel is on its way', 'Tracking number 12345')?.kind).toBe('delivery');
+    expect(mail('Out for delivery today')?.kind).toBe('delivery');
+    expect(mail('Your order has been delivered')).toBeNull();
+  });
+
+  it('picks out school mail that asks for something', () => {
+    expect(mail('Excursion consent form', 'Please sign and return by Friday.', 'Hillside School <office@school.example>')).toEqual({ kind: 'school', due: '2026-12-11' });
+    expect(mail('School newsletter', 'Please read', 'office@school.example')).toBeNull();
+    expect(mail('Updated terms and conditions', 'Please read')).toBeNull();
+  });
+
+  it('leaves everything else alone', () => {
+    expect(mail('Lunch on Friday?', 'Are you free?')).toBeNull();
+    expect(mail('Big sale on subscriptions', '50% off')).toBeNull();
+  });
+
+  it('reads due dates in several forms', () => {
+    expect(dueDateIn('payment due on the 3rd January', today)).toBe('2027-01-03');
+    expect(dueDateIn('Due date: 18 December 2026', today)).toBe('2026-12-18');
+    expect(dueDateIn('no date here', today)).toBeNull();
+    expect(dueDateIn('standby 12 hours', today)).toBeNull();
+  });
+
+  it('names the sender and plans the task', () => {
+    expect(senderName('"Lusaka Water" <billing@water.example>')).toBe('Lusaka Water');
+    expect(senderName('noreply@billing.power.example')).toBe('Power');
+    const item: MailItem = {
+      id: 'a:1', accountId: 'a', provider: 'google', kind: 'bill', from: 'City Power <bills@power.example>',
+      subject: 'December bill', preview: '', receivedDay: today, link: null, due: '2026-12-20',
+    };
+    expect(mailTask(item, today)).toEqual({ title: 'Pay City Power: December bill', day: '2026-12-17', deadline: '2026-12-20' });
+    expect(mailTask({ ...item, due: '2026-12-10' }, today).day).toBe(today);
+    expect(mailTask({ ...item, kind: 'delivery', due: null }, today).title).toBe('Look out for the delivery from City Power');
+  });
+});

@@ -1,13 +1,17 @@
 import { useState } from 'react';
-import { SUGGEST_RULES, SUGGEST_RULE_TEXT, type Suggestion } from '@kudo/shared';
+import { mailTask, SUGGEST_RULES, SUGGEST_RULE_TEXT, type Suggestion } from '@kudo/shared';
 import { Button, EmptyState, LinkButton, Switch } from '../components';
 import { acceptSuggestion, dismissSuggestion, setRule } from '../data/actions';
 import { usePrefs, type Kind, type Task } from '../data/hooks';
 import { useSuggestions } from '../data/suggest';
 import { linkProps, openTask } from '../lib/router';
 
-function title(s: Suggestion): string {
+function title(s: Suggestion, today: string): string {
   switch (s.rule) {
+    case 'bill':
+    case 'delivery':
+    case 'school':
+      return mailTask(s.mail, today).title;
     case 'trip':
       return `Pack for ${s.event.title}`;
     case 'prep':
@@ -28,6 +32,9 @@ function actions(s: Suggestion): { yes: string; alt?: string } {
     case 'trip':
       return { yes: 'Add packing list' };
     case 'prep':
+    case 'bill':
+    case 'delivery':
+    case 'school':
       return { yes: 'Add task' };
   }
 }
@@ -38,6 +45,9 @@ const FROM: Record<Suggestion['rule'], string> = {
   repeat: 'From your tasks',
   trip: 'From your calendar',
   prep: 'From your calendar',
+  bill: 'From your mail',
+  delivery: 'From your mail',
+  school: 'From your mail',
 };
 
 function Row({ s, kinds, today }: { s: Suggestion; kinds: readonly Kind[]; today: string }) {
@@ -48,7 +58,7 @@ function Row({ s, kinds, today }: { s: Suggestion; kinds: readonly Kind[]; today
     setBusy(true);
     void fn().finally(() => setBusy(false));
   };
-  const name = title(s);
+  const name = title(s, today);
   return (
     <article className="sugg" aria-label={name}>
       <div className="sugg-main">
@@ -64,6 +74,14 @@ function Row({ s, kinds, today }: { s: Suggestion; kinds: readonly Kind[]; today
         <p className="sugg-why">{s.why}</p>
         <p className="cap sugg-from">
           {FROM[s.rule]} ·{' '}
+          {'mail' in s && s.mail.link && (
+            <>
+              <a className="link" href={s.mail.link} target="_blank" rel="noreferrer">
+                View the email
+              </a>{' '}
+              ·{' '}
+            </>
+          )}
           <button type="button" className="link" onClick={() => void setRule(s.rule, false, prefs, true)}>
             Stop suggesting these
           </button>
@@ -123,7 +141,7 @@ export function Suggested({ tasks, kinds, today }: { tasks: readonly Task[]; kin
           <a className="link" {...linkProps('/connections')}>
             Connections
           </a>
-          , on this device. It doesn’t read mail yet. Turning a suggestion down with “Not now” keeps it from coming back.
+          , on this device. Mail is read by Lelo’s server, which keeps only the sender, subject and preview of the messages these rules pick out, for two weeks. Turning a suggestion down with “Not now” keeps it from coming back.
         </p>
       </section>
     </div>

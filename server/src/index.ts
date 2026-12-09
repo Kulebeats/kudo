@@ -3,6 +3,7 @@ import { deleteExpiredSessions } from './auth/sessions.js';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { connect, runMigrations, waitForDatabase } from './db/client.js';
+import { Mail, startMail } from './mail.js';
 import { startReminders } from './push.js';
 
 const config = loadConfig();
@@ -20,13 +21,16 @@ const cleanup = setInterval(() => void deleteExpiredSessions(db).catch(console.e
 cleanup.unref();
 
 const reminders = startReminders(db);
+const mail = new Mail(db);
+const mailReader = startMail(mail);
 
-const server = createApp(config, db).listen(config.port, () => {
+const server = createApp(config, db, { mail }).listen(config.port, () => {
   console.log(`Lelo ${config.version} is listening on port ${config.port}`);
 });
 
 function stop() {
   reminders.stop();
+  mailReader.stop();
   server.close(() => void pool.end().then(() => process.exit(0)));
   setTimeout(() => process.exit(1), 10_000).unref();
 }

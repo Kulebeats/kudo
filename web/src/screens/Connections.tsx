@@ -3,6 +3,7 @@ import { CALENDAR_SOURCE_NAME, type CalendarInfo } from '@kudo/shared';
 import { Button, Switch } from '../components';
 import { calendarsChanged } from '../data/calendar';
 import { api } from '../lib/api';
+import { MailConnections } from './MailConnections';
 
 function ago(ms: number | null): string {
   if (ms === null) return 'not read yet';
@@ -129,12 +130,7 @@ export function Connections() {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="con-mail">
-        <h2 className="h2" id="con-mail">
-          Mail
-        </h2>
-        <p className="cap section-note">Suggestions from Outlook and Gmail come later. They need a sign-in with Microsoft and Google that Lelo doesn’t have yet.</p>
-      </section>
+      <MailConnections />
     </div>
   );
 }
