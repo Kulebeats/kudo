@@ -9,9 +9,10 @@ import { linkProps } from '../lib/router';
 import type { Route } from '../lib/routes';
 import { Components } from './Components';
 import { ListsScreen } from './ListsScreen';
+import { InsightsScreen } from './Insights';
 import { Settings } from './Settings';
 import { Suggested } from './Suggested';
-import { BacklogScreen, InsightsScreen, KindScreen, ListScreen, PlanScreen, SearchScreen, WrapUpScreen } from './TaskScreens';
+import { BacklogScreen, KindScreen, ListScreen, PlanScreen, SearchScreen, WrapUpScreen } from './TaskScreens';
 
 export interface Page {
   title: string;
@@ -94,7 +95,7 @@ export function pageFor(route: Route, d: PageData): Page {
     case 'insights':
       return {
         title: 'Insights',
-        sub: 'How tasks leave the list',
+        sub: 'How this plan is going',
         body: <InsightsScreen {...data} />,
       };
     case 'connections':

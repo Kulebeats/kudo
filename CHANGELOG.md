@@ -2,6 +2,17 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.9 Insights
+
+- Insights now covers the current plan: open tasks planned up to its last day or with no day, and tasks finished or closed during it.
+- One question, "Is this plan on track?", answered in a plain sentence that compares the share done with the share of the plan gone. It says "Too few tasks yet" while the plan has fewer than five.
+- Four figures, each as "x of y" with a bar and a comparison line: Finished, Planned for a day, Done by the deadline, Closed not done. A share over fewer than three tasks says "Too few yet". Tap a figure to see the tasks behind it, and tap a task to open it.
+- A watch-list: tasks past their deadline, waiting three days or more since their day, or carried into two plans or more.
+- By kind: in the plan, done, open and closed, with the done share.
+- Why tasks were closed, for this plan.
+- Done in this plan, newest first.
+- A footer says what is counted and what isn't. Earlier plans aren't compared yet.
+
 ## 0.8 Suggested
 
 - The Suggested screen, on the PC from the sidebar (with a count) and on the phone from the plan ("3 suggestions") and Settings. Nothing is added or changed until a suggestion is accepted.

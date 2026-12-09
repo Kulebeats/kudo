@@ -1,4 +1,4 @@
-import { CLOSE_REASONS, CLOSE_REASON_TEXT, dayLabel } from '@kudo/shared';
+import { dayLabel } from '@kudo/shared';
 import { useState } from 'react';
 import { EmptyState, KindRing } from '../components';
 import { byDayThenOrder, byTimeThenOrder, ByKind, Closed, Finished, TableHead, TaskGroup, useVisible, type Lookup } from '../components/tasks';
@@ -150,68 +150,6 @@ export function ListScreen({ tasks, look, list }: ScreenData & { list: List }) {
         </a>
       </p>
     </>
-  );
-}
-
-/** The first real figures: how tasks leave the list, and why closed ones were closed. The full Insights come in 0.8. */
-export function InsightsScreen({ tasks, kinds }: ScreenData) {
-  const finished = tasks.filter((t) => t.done).length;
-  const closed = tasks.filter((t) => t.closed && !t.done);
-  const open = tasks.filter((t) => !t.done && !t.closed).length;
-  const byReason = CLOSE_REASONS.map((r) => ({ r, n: closed.filter((t) => t.closeReason === r).length })).filter((x) => x.n > 0);
-  const byKind = [...kinds.map((k) => ({ name: k.name, id: k.id as string | null })), { name: 'No kind', id: null }]
-    .map((k) => ({ ...k, n: closed.filter((t) => t.kindId === k.id || (k.id === null && !kinds.some((x) => x.id === t.kindId))).length }))
-    .filter((k) => k.n > 0);
-  return (
-    <div className="insights">
-      <dl className="figures">
-        <div>
-          <dt>Open</dt>
-          <dd className="num">{open}</dd>
-        </div>
-        <div>
-          <dt>Finished</dt>
-          <dd className="num">{finished}</dd>
-        </div>
-        <div>
-          <dt>Closed</dt>
-          <dd className="num">{closed.length}</dd>
-        </div>
-      </dl>
-      <h2 className="h2 section-title">Why tasks were closed</h2>
-      {closed.length === 0 ? (
-        <p className="group-empty">Nothing closed yet. Use “Close…” in a task to close it with a reason.</p>
-      ) : (
-        <table className="stats">
-          <tbody>
-            {byReason.map(({ r, n }) => (
-              <tr key={r}>
-                <th scope="row">{CLOSE_REASON_TEXT[r]}</th>
-                <td className="num">{n}</td>
-                <td className="num">{Math.round((n / closed.length) * 100)}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {byKind.length > 0 && (
-        <>
-          <h2 className="h2 section-title">Closed by kind</h2>
-          <table className="stats">
-            <tbody>
-              {byKind.map((k) => (
-                <tr key={k.id ?? 'none'}>
-                  <th scope="row">{k.name}</th>
-                  <td className="num">{k.n}</td>
-                  <td className="num">{Math.round((k.n / closed.length) * 100)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-      <p className="cap insights-foot">Counts every task in KuDo. Figures for each 14-day plan arrive in version 0.8.</p>
-    </div>
   );
 }
 

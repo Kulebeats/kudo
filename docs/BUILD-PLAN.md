@@ -182,6 +182,7 @@ Done when: a week of Kule's real mail produces suggestions worth accepting, and 
 - Import from Microsoft To Do: lists, tasks, steps, due dates, reminders and repeats, with a preview screen where Kule decides what each To Do list becomes (13).
 - Import of the 17 tasks from the old KuDo page.
 - First-run flow: sign in, import, first plan (19).
+- Built 8 December 2026: the Insights screen for the current plan. The To Do import was done separately (255 tasks brought in), so the import screen and the old-page import are no longer needed; the first-run flow moves to the release candidate.
 
 Done when: everything Kule wants from To Do is in KuDo, checked by count against To Do.
 
