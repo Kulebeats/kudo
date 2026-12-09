@@ -56,16 +56,22 @@ export interface PrefsData {
   deleted: boolean;
 }
 
-/** The starter packing list. Invented and generic; it is edited in Settings. */
+/** The packing list new devices start with; it is edited in Settings. */
 export const PACKING_LIST = [
   'Passport and visa',
   'Tickets and itinerary',
   'Wallet, cards and some cash',
   'Phone, charger and travel adapter',
   'Laptop and charger',
-  'Medicines',
-  'Toiletries',
   'Clothes for each day',
+  'Belt',
+  'Socks',
+  'Boxers',
+  'Watches',
+  'Toiletries',
+  'Deodorant',
+  'Toothpaste',
+  'Perfumes',
   'Copies of documents',
 ].join('\n');
 export const PREFS_ID = 'prefs';
