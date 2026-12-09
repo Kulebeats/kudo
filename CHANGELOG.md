@@ -2,6 +2,11 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.9.1 Reminder test
+
+- "Send a test" now says what happened: "Sent" with what to check if nothing appears, or the notification service's answer if it refused. Before, a successful test showed nothing.
+- "Show one from this device" shows a notification without the server, to tell the device's own settings apart from delivery.
+
 ## 0.9 Insights
 
 - Insights now covers the current plan: open tasks planned up to its last day or with no day, and tasks finished or closed during it.

@@ -268,6 +268,20 @@ function Reminders() {
         </div>
       </div>
       {DEVICE_NOTE[push.state] && <p className="cap section-note">{DEVICE_NOTE[push.state]}</p>}
+      {push.state === 'on' && (
+        <p className="cap section-note">
+          Test not showing?{' '}
+          <button type="button" className="link" onClick={() => void push.local()}>
+            Show one from this device
+          </button>{' '}
+          to check the device’s own settings.
+        </p>
+      )}
+      {push.note && !push.error && (
+        <p className="cap section-note" aria-live="polite">
+          {push.note}
+        </p>
+      )}
       {push.error && (
         <p className="cap section-note error" role="alert">
           {push.error}
