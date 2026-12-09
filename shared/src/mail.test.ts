@@ -33,6 +33,11 @@ describe('mail rules', () => {
   it('reads due dates in several forms', () => {
     expect(dueDateIn('payment due on the 3rd January', today)).toBe('2027-01-03');
     expect(dueDateIn('Due date: 18 December 2026', today)).toBe('2026-12-18');
+    // A year in the mail is kept, not guessed: a past date stays past, a later year stays later.
+    expect(dueDateIn('Due date: 18 December 2027', today)).toBe('2027-12-18');
+    expect(dueDateIn('Due date: 1 December 2026', today)).toBe('2026-12-01');
+    expect(dueDateIn('Pay by 18/12/2027 to avoid charges', today)).toBe('2027-12-18');
+    expect(dueDateIn('due December 20, 2027', today)).toBe('2027-12-20');
     expect(dueDateIn('no date here', today)).toBeNull();
     expect(dueDateIn('standby 12 hours', today)).toBeNull();
   });

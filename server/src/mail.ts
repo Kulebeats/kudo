@@ -42,6 +42,8 @@ const APP = (p: MailProvider) => `mail.app.${p}`;
 const DAY_MS = 86_400_000;
 const EVERY_MS = 15 * 60_000;
 const MAX_MESSAGES = 50;
+/** Pages of MAX_MESSAGES read at most per check: two weeks of a busy inbox on the first read. */
+const MAX_PAGES = 10;
 
 export function isProvider(v: unknown): v is MailProvider {
   return typeof v === 'string' && (MAIL_PROVIDERS as readonly string[]).includes(v);
@@ -85,6 +87,8 @@ export class Mail {
   private pending = new Map<string, Pending>();
   /** Gmail messages already looked at, per account, so each is fetched once. */
   private seen = new Map<string, Set<string>>();
+  /** When each account was last tried, read or not, so a failing one is retried every 15 minutes, not every minute. */
+  private tried = new Map<string, number>();
   private running: Promise<void> | null = null;
 
   constructor(
@@ -348,18 +352,18 @@ export class Mail {
       const accounts = await this.db.select().from(mailAccounts).where(eq(mailAccounts.enabled, true));
       const timeZone = accounts.length ? await ownerTimeZone(this.db) : 'UTC';
       for (const a of accounts) {
-        if (!force && a.checkedAt && t - a.checkedAt.getTime() < EVERY_MS) continue;
-        let error: string | null = null;
+        const last = Math.max(a.checkedAt?.getTime() ?? 0, this.tried.get(a.id) ?? 0);
+        if (!force && last && t - last < EVERY_MS) continue;
+        this.tried.set(a.id, t);
         try {
           await this.read(a, timeZone, t);
+          // checkedAt is where the next read starts, so it moves only when a read worked.
+          await this.db.update(mailAccounts).set({ checkedAt: new Date(t), error: null }).where(eq(mailAccounts.id, a.id));
         } catch (err) {
-          error = err instanceof BadMail ? err.message : 'Lelo couldn’t reach the mail service.';
+          const error = err instanceof BadMail ? err.message : 'Lelo couldn’t reach the mail service.';
           if (!(err instanceof BadMail)) console.error('mail', a.provider, err);
+          await this.db.update(mailAccounts).set({ error }).where(eq(mailAccounts.id, a.id));
         }
-        await this.db
-          .update(mailAccounts)
-          .set({ checkedAt: new Date(t), error })
-          .where(eq(mailAccounts.id, a.id));
       }
     }
   }
@@ -377,8 +381,8 @@ export class Mail {
     }
     // From an hour before the last read (so nothing slips between reads), at most two weeks back.
     const since = Math.max(t - MAIL_DAYS * DAY_MS, a.checkedAt ? a.checkedAt.getTime() - 60 * 60_000 : 0);
-    const found =
-      provider === 'microsoft' ? await this.readOutlook(tokens.access, since) : await this.readGmail(tokens.access, since, a.email, this.seenFor(a.id));
+    const seen = this.seenFor(a.id);
+    const found = provider === 'microsoft' ? await this.readOutlook(tokens.access, since) : await this.readGmail(tokens.access, since, a.email, seen);
     for (const m of found) {
       const day = localMoment(m.at, timeZone).day;
       const rule = classifyMail(m, day);
@@ -405,6 +409,8 @@ export class Mail {
         })
         .onConflictDoNothing();
     }
+    // Only now, with the whole batch kept, are these skipped next time; a failed read leaves them to read again.
+    if (provider === 'google') for (const m of found) seen.add(m.id);
   }
 
   private async readOutlook(access: string, since: number): Promise<Found[]> {
@@ -414,7 +420,7 @@ export class Mail {
       $orderby: 'receivedDateTime desc',
       $top: String(MAX_MESSAGES),
     });
-    const body = (await this.get(`https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?${q}`, access)) as {
+    type Page = {
       value?: {
         id: string;
         subject?: string;
@@ -423,8 +429,17 @@ export class Mail {
         webLink?: string;
         from?: { emailAddress?: { name?: string; address?: string } };
       }[];
+      '@odata.nextLink'?: string;
     };
-    return (body.value ?? []).map((m) => {
+    const all: NonNullable<Page['value']> = [];
+    let url: string | undefined = `https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?${q}`;
+    for (let page = 0; url && page < MAX_PAGES; page++) {
+      const body = (await this.get(url, access)) as Page;
+      all.push(...(body.value ?? []));
+      const next = body['@odata.nextLink'];
+      url = typeof next === 'string' && next.startsWith('https://graph.microsoft.com/') ? next : undefined;
+    }
+    return all.map((m) => {
       const name = m.from?.emailAddress?.name ?? '';
       const address = m.from?.emailAddress?.address ?? '';
       return {
@@ -445,15 +460,22 @@ export class Mail {
   }
 
   private async readGmail(access: string, since: number, email: string, seen: Set<string>): Promise<Found[]> {
-    const q = form({
-      q: `in:inbox after:${Math.floor(since / 1000)}`,
-      maxResults: String(MAX_MESSAGES),
-    });
-    const list = (await this.get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?${q}`, access)) as { messages?: { id: string }[] };
+    const ids: string[] = [];
+    let pageToken: string | undefined;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const q = form({
+        q: `in:inbox after:${Math.floor(since / 1000)}`,
+        maxResults: String(MAX_MESSAGES),
+        ...(pageToken ? { pageToken } : {}),
+      });
+      const list = (await this.get(`https://gmail.googleapis.com/gmail/v1/users/me/messages?${q}`, access)) as { messages?: { id: string }[]; nextPageToken?: string };
+      ids.push(...(list.messages ?? []).map((m) => m.id));
+      pageToken = typeof list.nextPageToken === 'string' ? list.nextPageToken : undefined;
+      if (!pageToken) break;
+    }
     const out: Found[] = [];
-    for (const { id } of list.messages ?? []) {
+    for (const id of ids) {
       if (seen.has(id)) continue;
-      seen.add(id);
       const m = (await this.get(
         `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`,
         access,

@@ -19,7 +19,15 @@ interface Call {
   auth?: string;
 }
 
-function fakeServices(opts: { refreshFails?: boolean } = {}) {
+interface FakeOpts {
+  refreshFails?: boolean;
+  /** Gmail lists in two pages, the second holding g3. */
+  gmailPaged?: boolean;
+  /** The detail request for g3 fails. */
+  failG3?: boolean;
+}
+
+function fakeServices(opts: FakeOpts = {}) {
   const calls: Call[] = [];
   const json = (status: number, body: unknown) => ({ status, json: async () => body });
   const http: MailFetch = async (url, init) => {
@@ -40,7 +48,14 @@ function fakeServices(opts: { refreshFails?: boolean } = {}) {
       });
     }
     if (url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/profile')) return json(200, { emailAddress: 'someone@gmail.example' });
-    if (url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages?')) return json(200, { messages: [{ id: 'g1' }, { id: 'g2' }] });
+    if (url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages?')) {
+      if (opts.gmailPaged && new URL(url).searchParams.get('pageToken') === 'page-2') return json(200, { messages: [{ id: 'g3' }] });
+      return json(200, { messages: [{ id: 'g1' }, { id: 'g2' }], ...(opts.gmailPaged ? { nextPageToken: 'page-2' } : {}) });
+    }
+    if (url.includes('/messages/g3?')) {
+      if (opts.failG3) return json(503, { error: 'backend error' });
+      return json(200, { id: 'g3', snippet: 'Please sign and return the trip form by Friday', internalDate: String(now - 1800_000), payload: { headers: [{ name: 'From', value: 'Hill School <office@school.example>' }, { name: 'Subject', value: 'Class trip form' }] } });
+    }
     if (url.includes('/messages/g1?')) {
       return json(200, { id: 'g1', snippet: 'Your parcel is on its way &amp; arrives tomorrow', internalDate: String(now - 3600_000), payload: { headers: [{ name: 'From', value: 'Shop <orders@shop.example>' }, { name: 'Subject', value: 'Your order has shipped' }] } });
     }
@@ -69,12 +84,12 @@ describe('mail', () => {
     await database.pool.end();
   });
 
-  async function setup(opts: { refreshFails?: boolean } = {}) {
+  async function setup(opts: FakeOpts = {}) {
     const services = fakeServices(opts);
     const mail = new Mail(database.db, services.http, () => now);
     const agent = request.agent(createApp(config, database.db, { mail }));
     await agent.post('/api/login').send({ password: PASSWORD }).expect(200);
-    return { agent, mail, ...services };
+    return { agent, mail, opts, ...services };
   }
 
   async function signIn(agent: request.Agent, provider: 'microsoft' | 'google') {
@@ -147,6 +162,26 @@ describe('mail', () => {
     await agent.post('/api/mail/check').expect(200);
     const { accounts } = (await agent.get('/api/mail').expect(200)).body;
     expect(accounts[0].error).toBe('Signed out by the service. Sign in again.');
+  });
+
+  it('reads every page, and a failed read is read again in full once the service is back', async () => {
+    const { agent, opts } = await setup({ gmailPaged: true, failG3: true });
+    await agent.post('/api/mail/apps/google').send({ clientId: 'gid', clientSecret: 'secret-value' }).expect(200);
+    await signIn(agent, 'google');
+    await agent.post('/api/mail/check').expect(200);
+    expect((await agent.get('/api/mail/items').expect(200)).body.items).toEqual([]);
+    const failed = (await agent.get('/api/mail').expect(200)).body.accounts[0];
+    expect(failed.error).toBeTruthy();
+    // The cursor stays where the last good read left it (here, before any read).
+    expect(failed.checkedAt).toBeNull();
+
+    opts.failG3 = false;
+    await agent.post('/api/mail/check').expect(200);
+    const { items } = (await agent.get('/api/mail/items').expect(200)).body;
+    expect(items.map((i: { kind: string }) => i.kind).sort()).toEqual(['delivery', 'school']);
+    const ok = (await agent.get('/api/mail').expect(200)).body.accounts[0];
+    expect(ok.error).toBeNull();
+    expect(ok.checkedAt).toBeTruthy();
   });
 
   it('needs a signed-in session to start a sign-in', async () => {

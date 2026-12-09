@@ -56,7 +56,7 @@ const DATE =
   `|(?<m2>${MON})\\.?\\s+(?<d2>\\d{1,2})(?:st|nd|rd|th)?` +
   `|(?<d3>\\d{1,2})\\/(?<m3>\\d{1,2}))`;
 
-function dateFrom(g: Record<string, string | undefined>, today: Ymd, afterToday = false): Ymd | null {
+function dateFrom(g: Record<string, string | undefined>, today: Ymd, afterToday = false, givenYear?: number): Ymd | null {
   if (g.today) return today;
   if (g.tomorrow) return addDays(today, 1);
   const wd = g.nwd ?? g.wd;
@@ -77,11 +77,11 @@ function dateFrom(g: Record<string, string | undefined>, today: Ymd, afterToday 
   const day = Number(g.d1 ?? g.d2 ?? g.d3);
   const month = g.m1 ?? g.m2 ? MONTHS[(g.m1 ?? g.m2)!.toLowerCase()]! : Number(g.m3) - 1;
   if (!day || month < 0 || month > 11) return null;
-  const year = fromYmd(today).getFullYear();
+  const year = givenYear ?? fromYmd(today).getFullYear();
   let d = new Date(year, month, day);
   if (d.getMonth() !== month) return null; // 31 Feb and the like
-  // A date already past this year means next year.
-  if (toYmd(d) < today) d = new Date(year + 1, month, day);
+  // A date already past this year means next year, unless the year was said.
+  if (givenYear === undefined && toYmd(d) < today) d = new Date(year + 1, month, day);
   return toYmd(d);
 }
 
@@ -89,8 +89,13 @@ const DUE = new RegExp(`\\b(?:due(?:\\s+(?:on|by|date))?|pay(?:able)?\\s+by|by|b
 
 /** A date said after "due", "by" or "before" anywhere in a text, such as "payment due 15 Dec". */
 export function dueDateIn(text: string, today: Ymd): Ymd | null {
-  const m = DUE.exec(text.replace(/\s+/g, ' '));
-  return m?.groups ? dateFrom(m.groups, today, true) : null;
+  const flat = text.replace(/\s+/g, ' ');
+  const m = DUE.exec(flat);
+  if (!m?.groups) return null;
+  // Mail often says the year ("18 December 2027", "18/12/2027"); it is kept rather than guessed.
+  const named = m.groups.d1 ?? m.groups.d2 ?? m.groups.d3;
+  const y = named ? /^(?:,? |\/|-)(20\d\d)(?!\d)/.exec(flat.slice(m.index + m[0].length)) : null;
+  return dateFrom(m.groups, today, true, y ? Number(y[1]) : undefined);
 }
 
 function timeFrom(hour: number, minute: number, meridiem: string | undefined): string | null {
