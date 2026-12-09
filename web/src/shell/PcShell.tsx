@@ -147,7 +147,8 @@ export function PcShell({ page, path, tasks, kinds, lists, today }: Props) {
             {sideOpen ? <PanelLeftContract20Regular /> : <PanelLeftExpand20Regular />}
           </IconButton>
         )}
-        <div className="enter" key={focus ? 'focus' : path}>
+        {/* Keyed by page only: going into focus and out keeps the add box, and anything typed in it. */}
+        <div className="enter" key={path}>
           <header className="page-head">
             <div>
               <h1 className="h1">{focus ? 'Today' : page.title}</h1>

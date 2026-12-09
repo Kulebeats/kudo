@@ -1,9 +1,10 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Add20Regular, Mic20Regular, MicPulse20Filled } from '@fluentui/react-icons';
-import { dayLabel, parseQuickAdd, splitLines, type Parsed, type QuickToken, type TaskData } from '@kudo/shared';
+import { dayLabel, parseQuickAdd, splitLines, type Parsed, type TaskData } from '@kudo/shared';
 import { addTasks } from '../data/actions';
 import type { Kind, List } from '../data/hooks';
 import { phraseToLines, useDictation } from '../lib/dictation';
+import { tokenRanges } from '../lib/tokenRanges';
 import { Button, IconButton, Kbd, KindRing } from './index';
 
 type Part = 'day' | 'time' | 'deadline' | 'evening' | 'repeat' | 'list';
@@ -15,31 +16,6 @@ const REPEAT_TEXT: Record<string, string> = {
   monthly: 'Every month',
   yearly: 'Every year',
 };
-
-/** Where each read part sits in the typed text, so it can be coloured behind the words. */
-export function tokenRanges(draft: string, tokens: readonly QuickToken[]): { start: number; end: number; type: QuickToken['type'] }[] {
-  const taken: { start: number; end: number; type: QuickToken['type'] }[] = [];
-  for (const t of tokens) {
-    const words = t.text.trim();
-    if (!words) continue;
-    const re = new RegExp(
-      words
-        .split(/\s+/)
-        .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-        .join('\\s+'),
-      'gi',
-    );
-    for (let m = re.exec(draft); m; m = re.exec(draft)) {
-      const start = m.index;
-      const end = start + m[0].length;
-      if (!taken.some((r) => start < r.end && end > r.start)) {
-        taken.push({ start, end, type: t.type });
-        break;
-      }
-    }
-  }
-  return taken.sort((a, b) => a.start - b.start);
-}
 
 export interface QuickAddProps {
   kinds: readonly Kind[];

@@ -49,8 +49,14 @@ test('focus mode on the PC shows only today and steps aside on Esc', async ({ pa
   await expect(page.locator('#sidebar')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.locator('#sidebar')).toBeVisible();
+  // Going in and out keeps whatever is half typed in the add box.
+  const box = page.getByRole('textbox', { name: 'Add a task', exact: true });
+  await box.fill('half typed');
   await page.getByRole('button', { name: /^Focus/ }).click();
   await expect(page.getByRole('button', { name: /Leave focus/ })).toBeVisible();
+  await expect(box).toHaveValue('half typed');
   await page.getByRole('button', { name: /Leave focus/ }).click();
   await expect(page.locator('#sidebar')).toBeVisible();
+  await expect(box).toHaveValue('half typed');
+  await box.fill('');
 });
