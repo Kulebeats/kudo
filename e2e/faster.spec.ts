@@ -76,6 +76,16 @@ test('several tasks change at once, with one Undo', async ({ page }, info) => {
   await page.getByRole('button', { name: `Select “${b}”` }).click();
   await bar.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('status')).toContainText('Finished 2 tasks');
+
+  // Select all picks only what is shown: the finished tasks sit in a folded group and stay out.
+  const c = unique(info, 'Return the drill');
+  await add(page, `${c} today`);
+  await startSelecting(page, c, phone);
+  await bar.getByRole('button', { name: 'Select all' }).click();
+  await expect(page.locator('.trow.selected', { hasText: c })).toHaveCount(1);
+  for (const t of [a, b]) await expect(page.locator('.trow.selected', { hasText: t })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(bar).toHaveCount(0);
 });
 
 test('a task can remind more than once, and again until it is done', async ({ page }, info) => {

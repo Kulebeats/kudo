@@ -6,9 +6,12 @@ import type { Kind, List, Task } from '../data/hooks';
 import { clearSelected, selectMany, useSelected } from '../data/selection';
 import { IconButton } from './index';
 
-/** The tasks shown on the screen right now, in order. */
+/** The tasks shown on the screen right now, in order. Rows in a folded group (finished, closed) are not shown, so not picked. */
 function shownIds(): string[] {
-  return [...document.querySelectorAll<HTMLElement>('main .trow[data-task]')].map((el) => el.dataset.task!).filter(Boolean);
+  return [...document.querySelectorAll<HTMLElement>('main .trow[data-task]')]
+    .filter((el) => !el.closest('.fold.shut') && !el.classList.contains('leaving'))
+    .map((el) => el.dataset.task!)
+    .filter(Boolean);
 }
 
 /**
