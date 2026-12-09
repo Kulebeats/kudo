@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: {
         id: '/',
-        name: 'KuDo',
-        short_name: 'KuDo',
+        name: 'Lelo',
+        short_name: 'Lelo',
         description: 'To-dos planned by the day, on phone and PC.',
         lang: 'en',
         start_url: '/',

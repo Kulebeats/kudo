@@ -1,13 +1,13 @@
 /* global self */
-// Shows KuDo's reminders, and opens the right page when one is tapped. Loaded by the generated service worker.
+// Shows Lelo's reminders, and opens the right page when one is tapped. Loaded by the generated service worker.
 self.addEventListener('push', (event) => {
   let data;
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: 'KuDo', body: event.data ? event.data.text() : '' };
+    data = { title: 'Lelo', body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'KuDo';
+  const title = data.title || 'Lelo';
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || '',

@@ -22,13 +22,13 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new OfflineError('KuDo cannot reach its server.');
+    throw new OfflineError('Lelo cannot reach its server.');
   }
   if (res.status === 204) return undefined as T;
   const data = (await res.json().catch(() => undefined)) as T | ApiError | undefined;
   if (!res.ok) {
     const message = data && typeof data === 'object' && 'error' in data ? data.error : `The server answered ${res.status}.`;
-    // A gateway error means the proxy is up but KuDo behind it is not.
+    // A gateway error means the proxy is up but Lelo behind it is not.
     if (res.status >= 502 && res.status <= 504) throw new OfflineError(message);
     throw new HttpError(res.status, message);
   }

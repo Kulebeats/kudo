@@ -14,21 +14,16 @@ function cx(...parts: (string | false | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
 
-/** The mark beside the name: the tick ring with its tick. */
+/** The mark beside the name: the app icon, the star on navy. */
 export function Logo({ size = 20 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 12.2l2.8 2.8 5.2-5.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <img className="logo" src="/icons/favicon-64.png" alt="" width={size} height={size} />;
 }
 
 export function Wordmark({ size }: { size?: number }) {
   return (
     <div className="wordmark">
       <Logo size={size} />
-      KuDo
+      Lelo
     </div>
   );
 }

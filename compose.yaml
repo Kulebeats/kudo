@@ -1,4 +1,4 @@
-# Runs KuDo and its database on one machine: `docker compose up -d`, then open http://localhost:3000.
+# Runs Lelo and its database on one machine: `docker compose up -d`, then open http://localhost:3000.
 # Settings come from .env (copy .env.example). Nothing secret belongs in this file.
 name: kudo
 

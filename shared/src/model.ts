@@ -1,6 +1,6 @@
 import { isHm, isYmd } from './dates.js';
 
-// Everything KuDo stores is a record: a kind, a list or a task. Each field syncs on its own,
+// Everything Lelo stores is a record: a kind, a list or a task. Each field syncs on its own,
 // and the latest change to a field wins. Deleting sets `deleted`, so the deletion syncs too.
 
 export type RecordType = 'kind' | 'list' | 'task' | 'plan' | 'prefs';

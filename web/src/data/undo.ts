@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// One toast at a time at the bottom of the screen, usually with Undo. Every change in KuDo offers one.
+// One toast at a time at the bottom of the screen, usually with Undo. Every change in Lelo offers one.
 
 export interface Toast {
   id: number;

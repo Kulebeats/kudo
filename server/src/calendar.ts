@@ -181,7 +181,7 @@ export class Calendars {
       const events = parseIcs(await this.fetch(url), id, this.window(), timeZone);
       this.cache.set(id, { at: this.now(), events, error: null });
     } catch (err) {
-      const message = err instanceof BadCalendar ? err.message : 'KuDo couldn’t reach this calendar.';
+      const message = err instanceof BadCalendar ? err.message : 'Lelo couldn’t reach this calendar.';
       const old = this.cache.get(id);
       // Keep the last good events; only the error is new.
       this.cache.set(id, { at: this.now(), events: old?.events ?? [], error: message });
@@ -214,7 +214,7 @@ export class Calendars {
     const timeZone = await ownerTimeZone(this.db);
     const id = randomUUID();
     const events = parseIcs(await this.fetch(url).catch((err: unknown) => {
-      throw err instanceof BadCalendar ? err : new BadCalendar('KuDo couldn’t open that link. Check it and try again.');
+      throw err instanceof BadCalendar ? err : new BadCalendar('Lelo couldn’t open that link. Check it and try again.');
     }), id, this.window(), timeZone);
     const source = calendarSource(url);
     const [row] = await this.db

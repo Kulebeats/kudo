@@ -28,7 +28,7 @@ export interface QuickAddProps {
 }
 
 /**
- * One box. KuDo shows how it read the sentence, and each part is one tap to drop.
+ * One box. Lelo shows how it read the sentence, and each part is one tap to drop.
  * Enter adds; Shift+Enter starts a new line; several lines add one task each.
  */
 export function QuickAdd({ kinds, lists, today, defaults = {}, placeholder, autoFocus, onAdded }: QuickAddProps) {

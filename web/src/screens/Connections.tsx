@@ -12,7 +12,7 @@ function ago(ms: number | null): string {
   return `updated ${Math.round(min / 60)} h ago`;
 }
 
-/** Calendars KuDo reads. Each is added by its private link, which stays on the server. */
+/** Calendars Lelo reads. Each is added by its private link, which stays on the server. */
 export function Connections() {
   const [list, setList] = useState<CalendarInfo[] | null>(null);
   const [error, setError] = useState<string>();
@@ -125,7 +125,7 @@ export function Connections() {
             <b>Google:</b> in Google Calendar on a computer, open Settings, pick the calendar under “Settings for my calendars”, go to “Integrate calendar”
             and copy the “Secret address in iCal format”.
           </p>
-          <p>KuDo only reads calendars, every 15 minutes. The link is kept on KuDo’s server and isn’t shown again; anyone with it can see the calendar, so treat it like a password.</p>
+          <p>Lelo only reads calendars, every 15 minutes. The link is kept on Lelo’s server and isn’t shown again; anyone with it can see the calendar, so treat it like a password.</p>
         </div>
       </section>
 
@@ -133,7 +133,7 @@ export function Connections() {
         <h2 className="h2" id="con-mail">
           Mail
         </h2>
-        <p className="cap section-note">Suggestions from Outlook and Gmail come later. They need a sign-in with Microsoft and Google that KuDo doesn’t have yet.</p>
+        <p className="cap section-note">Suggestions from Outlook and Gmail come later. They need a sign-in with Microsoft and Google that Lelo doesn’t have yet.</p>
       </section>
     </div>
   );

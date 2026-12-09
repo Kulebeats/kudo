@@ -105,7 +105,7 @@ export function Suggested({ tasks, kinds, today }: { tasks: readonly Task[]; kin
 
       <section className="section" aria-labelledby="sugg-reads">
         <h2 className="h2" id="sugg-reads">
-          What KuDo looks at
+          What Lelo looks at
         </h2>
         <div className="rows">
           {SUGGEST_RULES.map((r) => (
@@ -119,7 +119,7 @@ export function Suggested({ tasks, kinds, today }: { tasks: readonly Task[]; kin
           ))}
         </div>
         <p className="cap section-note">
-          KuDo reads your tasks and the calendars in{' '}
+          Lelo reads your tasks and the calendars in{' '}
           <a className="link" {...linkProps('/connections')}>
             Connections
           </a>

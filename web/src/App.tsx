@@ -53,7 +53,7 @@ function SignedIn({ signOut, expired }: { signOut: () => Promise<void>; expired:
 
   return (
     <>
-      <title>{route.screen === 'plan' ? 'KuDo' : `${page.title} · KuDo`}</title>
+      <title>{route.screen === 'plan' ? 'Lelo' : `${page.title} · Lelo`}</title>
       {isPhone ? <PhoneShell {...shared} /> : <PcShell {...shared} tasks={tasks} />}
       <TaskDetailsHost id={taskId} kinds={kinds} lists={lists} today={today} />
       <ToastHost aboveBar={isPhone} />

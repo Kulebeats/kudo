@@ -1,10 +1,10 @@
-# KuDo specification
+# Lelo specification
 
 Version of this spec: 7 December 2026. Owner: Kule.
 
-KuDo is Kule's own to-do app for phone and PC. It replaces Microsoft To Do, whose apps stop working on 30 June 2027 with no replacement for personal accounts. KuDo v1 is a real, deployed, installable app on Kule's Oracle Cloud server. It is not a Claude artifact.
+Lelo is Kule's own to-do app for phone and PC. It replaces Microsoft To Do, whose apps stop working on 30 June 2027 with no replacement for personal accounts. Lelo v1 is a real, deployed, installable app on Kule's Oracle Cloud server. It is not a Claude artifact.
 
-This spec replaces the older plan ("KuDo plan: replacing Microsoft To Do"), which assumed KuDo would stay inside Claude until March 2027. That decision is now made: KuDo is a standalone app.
+This spec replaces the older plan ("Lelo plan: replacing Microsoft To Do"), which assumed Lelo would stay inside Claude until March 2027. That decision is now made: Lelo is a standalone app.
 
 ## 1. Sources
 
@@ -21,12 +21,12 @@ Where the prototype and this spec disagree on how a screen looks, the prototype 
 ## 2. Principles
 
 1. **When on top, what below.** The week and today's timed list sit on top. Tasks grouped by kind sit below. Undated tasks stay in their kind with "Pick day". There is no separate inbox pool.
-2. **Planned day and deadline are different things.** A task has a day Kule intends to do it and, separately, a date it must be done by. KuDo warns when the planned day falls after the deadline.
-3. **Suggestions add nothing until accepted.** Anything KuDo proposes from email, calendar or automations is a quiet suggestion with its evidence one tap away.
+2. **Planned day and deadline are different things.** A task has a day Kule intends to do it and, separately, a date it must be done by. Lelo warns when the planned day falls after the deadline.
+3. **Suggestions add nothing until accepted.** Anything Lelo proposes from email, calendar or automations is a quiet suggestion with its evidence one tap away.
 4. **Undo on every change.**
 5. **Phone and PC are equal.** Every feature is designed and built for both, from one shared set of components.
 6. **Looks like a tool, not a template.** Flat, ruled, Microsoft To Do cleanliness, checked against the Impeccable rules (section 4).
-7. **Kule's data stays on Kule's server.** KuDo reads other accounts read-only unless a feature says otherwise.
+7. **Kule's data stays on Kule's server.** Lelo reads other accounts read-only unless a feature says otherwise.
 
 ## 3. Feature set for v1
 
@@ -45,7 +45,7 @@ Numbers in brackets are items in the v1 review.
 
 ### 3.2 Smart quick add
 
-- One text box. KuDo shows how it read the sentence, and each part is one tap to change.
+- One text box. Lelo shows how it read the sentence, and each part is one tap to change.
 - Understands any date: weekday names, "tomorrow", "15 jan", "in 3 days", "next fri" (1).
 - Understands a time ("3pm", "14:30"), a deadline ("by thu"), a repeat ("every month"), the evening ("tonight") and a list ("#groceries").
 - Pasting several lines adds one task per line.
@@ -90,11 +90,11 @@ Numbers in brackets are items in the v1 review.
 
 ### 3.8 Calendars and connections
 
-- KuDo signs in to Outlook (calendar and mail) and Google (Calendar and Gmail) directly. Both of Kule's accounts are personal accounts.
+- Lelo signs in to Outlook (calendar and mail) and Google (Calendar and Gmail) directly. Both of Kule's accounts are personal accounts.
 - Calendar events show as grey rows in Today, in the week and in the Calendar views, on phone and PC (3).
 - A **Connections** screen has one switch per account. Switching one off hides its events and suggestions.
-- **Trip packing list.** When a trip appears on the calendar, KuDo quietly offers to add the packing list, due the day before. Kule's real packing list still has to be supplied; the prototype items are placeholders.
-- **Personal Finance app:** shown in Connections as "later". The real feed is deferred to after v1 at Kule's request. KuDo never writes to the finance app, and ticking a task never marks a bill as paid.
+- **Trip packing list.** When a trip appears on the calendar, Lelo quietly offers to add the packing list, due the day before. Kule's real packing list still has to be supplied; the prototype items are placeholders.
+- **Personal Finance app:** shown in Connections as "later". The real feed is deferred to after v1 at Kule's request. Lelo never writes to the finance app, and ticking a task never marks a bill as paid.
 
 ### 3.9 Suggested
 
@@ -102,8 +102,8 @@ A screen of quiet suggestions on phone and PC. Nothing is added until accepted.
 
 - From mail: a flagged or starred email, a bill (task three days before it is due), a delivery, a school email that needs action.
 - From the calendar: a preparation task before an event, and the trip packing list.
-- From KuDo itself: a stale-task nudge (do it, or move it to backlog).
-- Every suggestion has "View the email" (or event) and "Stop suggesting these". One plain page lists exactly what KuDo reads (19).
+- From Lelo itself: a stale-task nudge (do it, or move it to backlog).
+- Every suggestion has "View the email" (or event) and "Stop suggesting these". One plain page lists exactly what Lelo reads (19).
 
 ### 3.10 Insights
 
@@ -119,7 +119,7 @@ v1 ships figures for the current plan only. The three-plan history waits for rea
 - A first-run import brings lists, tasks, steps, due dates, reminders and repeats from Microsoft To Do through Microsoft's To Do API (13).
 - Kule's date-range blocks (one To Do task per date range, with the real to-dos as steps) need a mapping: steps of a block become tasks, and the block becomes the plan or goes to the backlog. Kule chooses per list on an import screen before anything is written.
 - About 260 open items were still only in To Do when last counted, spread over a backlog list, a projects list, a shopping list and older date-range blocks.
-- The 17 tasks in the old KuDo page inside Claude come across from its backup file.
+- The 17 tasks in the old Lelo page inside Claude come across from its backup file.
 
 ### 3.12 Offline and sync
 
@@ -178,8 +178,8 @@ These go to 1.1 or later.
 
 ## 6. Open questions for Kule
 
-1. Which web address will KuDo use? An installable app needs HTTPS, and HTTPS needs a domain or subdomain pointed at the Oracle server.
-2. Is the phone an iPhone or an Android phone? Both work. On an iPhone, alerts only arrive after KuDo is added to the home screen.
+1. Which web address will Lelo use? An installable app needs HTTPS, and HTTPS needs a domain or subdomain pointed at the Oracle server.
+2. Is the phone an iPhone or an Android phone? Both work. On an iPhone, alerts only arrive after Lelo is added to the home screen.
 3. Should mail triage in v1 be rules only (flagged, starred, known senders, bill and delivery patterns), or may the server also ask the Claude API to judge emails such as school notices? The second costs a little per email and sends email text to the API.
 4. What is on Kule's real trip packing list?
 5. Is it acceptable that the global quick-add hotkey waits for 1.1?

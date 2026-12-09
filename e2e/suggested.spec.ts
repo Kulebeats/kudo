@@ -63,7 +63,7 @@ test('a calendar event gets a get-ready task, offered once', async ({ page }, in
   await expect(page.getByRole('status')).toContainText('Added');
   await expect(row).toBeHidden();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'What KuDo looks at' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What Lelo looks at' })).toBeVisible();
   await expect(card(page, `Get ready for ${meeting}`)).toBeHidden();
 });
 

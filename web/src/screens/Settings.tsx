@@ -122,17 +122,17 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
         </h2>
         <div className="rows">
           <div className="row">
-            <span className="grow">Install KuDo</span>
+            <span className="grow">Install Lelo</span>
             {state === 'ready' && <Button onClick={() => void install()}>Install</Button>}
             {state === 'installed' && <span className="value">Installed</span>}
           </div>
         </div>
         {state === 'apple' && (
-          <p className="cap section-note">In Safari, tap Share, then “Add to Home Screen”. KuDo then opens like any other app.</p>
+          <p className="cap section-note">In Safari, tap Share, then “Add to Home Screen”. Lelo then opens like any other app.</p>
         )}
         {state === 'manual' && (
           <p className="cap section-note">
-            Open the browser menu and choose “Install KuDo” or “Add to Home screen”. Installing needs a secure (https) address.
+            Open the browser menu and choose “Install Lelo” or “Add to Home screen”. Installing needs a secure (https) address.
           </p>
         )}
       </section>
@@ -196,9 +196,9 @@ export function Settings({ onSignOut }: { onSignOut: () => Promise<void> }) {
 }
 
 const DEVICE_NOTE: Partial<Record<PushState, string>> = {
-  blocked: 'Notifications are blocked for KuDo in this browser. Allow them in the site settings (the icon beside the address), then come back here.',
+  blocked: 'Notifications are blocked for Lelo in this browser. Allow them in the site settings (the icon beside the address), then come back here.',
   unsupported: 'This browser can’t show notifications. Chrome, Edge and Firefox can.',
-  'needs-install': 'On an iPhone, add KuDo to the home screen first (Share, then “Add to Home Screen”), then open it from there.',
+  'needs-install': 'On an iPhone, add Lelo to the home screen first (Share, then “Add to Home Screen”), then open it from there.',
 };
 
 /** Which reminders are sent, and whether this device gets them. */
@@ -323,7 +323,7 @@ function Trips() {
         onBlur={(e) => save(e.target.value)}
       />
       <p className="cap section-note">
-        One item per line. When a trip is on a connected calendar, KuDo offers a packing task due the day before, with these items as its steps.{' '}
+        One item per line. When a trip is on a connected calendar, Lelo offers a packing task due the day before, with these items as its steps.{' '}
         {prefs.packingList !== PACKING_LIST && (
           <button type="button" className="link" onClick={() => save(PACKING_LIST)}>
             Use the starter list

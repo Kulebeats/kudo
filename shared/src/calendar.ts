@@ -3,7 +3,7 @@ import { addDays, type Ymd } from './dates.js';
 /** Where a calendar comes from, read from its link. */
 export type CalendarSource = 'outlook' | 'google' | 'other';
 
-/** A calendar KuDo reads, as the app sees it. The private link stays on the server. */
+/** A calendar Lelo reads, as the app sees it. The private link stays on the server. */
 export interface CalendarInfo {
   id: string;
   name: string;

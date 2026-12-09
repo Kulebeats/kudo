@@ -7,7 +7,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/shell.css';
 
-// The service worker makes KuDo installable and keeps the app shell on the device. A new version takes over by itself.
+// The service worker makes Lelo installable and keeps the app shell on the device. A new version takes over by itself.
 registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(

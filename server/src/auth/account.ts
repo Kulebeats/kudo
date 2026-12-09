@@ -5,7 +5,7 @@ import { users } from '../db/schema.js';
 import { hashPassword } from './password.js';
 import { deleteSessionsOfUser } from './sessions.js';
 
-/** KuDo has one account. Its name is fixed; only the password is chosen. */
+/** Lelo has one account. Its name is fixed; only the password is chosen. */
 export const ACCOUNT_NAME = 'kudo';
 
 export function checkPasswordRules(password: string): string | undefined {

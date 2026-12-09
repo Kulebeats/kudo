@@ -22,7 +22,7 @@ cleanup.unref();
 const reminders = startReminders(db);
 
 const server = createApp(config, db).listen(config.port, () => {
-  console.log(`KuDo ${config.version} is listening on port ${config.port}`);
+  console.log(`Lelo ${config.version} is listening on port ${config.port}`);
 });
 
 function stop() {

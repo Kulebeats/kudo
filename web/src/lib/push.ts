@@ -95,7 +95,7 @@ export function usePush() {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') return setState(permission === 'denied' ? 'blocked' : 'off');
       const reg = await worker();
-      if (!reg) throw new Error('KuDo’s background worker isn’t running. Reload the page and try again.');
+      if (!reg) throw new Error('Lelo’s background worker isn’t running. Reload the page and try again.');
       const { publicKey } = await api.pushKey();
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
@@ -140,7 +140,7 @@ export function usePush() {
     }
     try {
       await api.testPush(sub.endpoint);
-      setNote('Sent. It should appear within a few seconds. If it doesn’t, check that notifications for KuDo are allowed in the phone’s settings and that Do Not Disturb is off.');
+      setNote('Sent. It should appear within a few seconds. If it doesn’t, check that notifications for Lelo are allowed in the phone’s settings and that Do Not Disturb is off.');
     } catch (err) {
       setNote(undefined);
       setError(err instanceof Error ? err.message : 'The test could not be sent.');
@@ -152,14 +152,14 @@ export function usePush() {
     setError(undefined);
     try {
       const reg = await worker();
-      if (!reg) throw new Error('KuDo’s background worker isn’t running. Reload the page and try again.');
-      await reg.showNotification('KuDo, shown by this device', {
-        body: 'If you see this, the device shows KuDo’s notifications, and a missing test came from delivery.',
+      if (!reg) throw new Error('Lelo’s background worker isn’t running. Reload the page and try again.');
+      await reg.showNotification('Lelo, shown by this device', {
+        body: 'If you see this, the device shows Lelo’s notifications, and a missing test came from delivery.',
         icon: '/icons/icon-192.png',
         badge: '/icons/badge-96.png',
         tag: 'local-test',
       });
-      setNote('Shown by this device. If nothing appeared, notifications for KuDo are off in the device’s settings.');
+      setNote('Shown by this device. If nothing appeared, notifications for Lelo are off in the device’s settings.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The device wouldn’t show a notification.');
     }
