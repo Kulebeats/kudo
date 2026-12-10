@@ -10,6 +10,11 @@ One entry per version, newest first. Scope for each version is in `docs/BUILD-PL
 - Tasks Claude adds carry the label `@claude`, so a saved view can show them.
 - Works in claude.ai, the Claude desktop and phone apps (Customize > Connectors > add a custom connector, sign-in “API key”, sent as a Bearer token) and in Claude Code (`claude mcp add --transport http lelo https://<host>/mcp --header "Authorization: Bearer <key>"`).
 - Server: migration `0006_access_keys`. The connector's address is `/mcp` on the same host, so the proxy needs no change. New packages: `@modelcontextprotocol/sdk` and `zod` (plain JavaScript, no native add-ons).
+## 0.13.2 Travel bookings, tidied
+
+- Mail from a trip that's already over is no longer offered: when every date a sender's travel mail names is past, its undated mail (a reminder, a boarding pass) is taken to belong to that trip too. Travel mail with no date at all is only offered for three days after it comes.
+- Travel mail with no date that came the same day, such as a boarding pass from a booking agent and a check-in reminder from the airline, is one trip and gives one suggestion.
+- “Tell us about your stay” and “travel extras” offers are no longer read as bookings. The mail already kept is sorted again under these rules on the first start.
 
 ## 0.13.1 Travel bookings
 

@@ -33,6 +33,8 @@ describe('mail rules', () => {
     expect(mail('Your booking is cancelled', 'Flight booking cancelled, refund on its way')).toBeNull();
     expect(mail('Flights to Cape Town from K2,000', 'Book now: deals on every flight')).toBeNull();
     expect(mail('How was your stay?', 'Rate your hotel')).toBeNull();
+    expect(mail('Tell us about your stay at the Lakeside Hotel', 'Your recent stay')).toBeNull();
+    expect(mail('Enhance your journey with exclusive travel extras', 'Add bags to your booking')).toBeNull();
   });
 
   it('reads the travel date in the forms tickets and bookings use', () => {

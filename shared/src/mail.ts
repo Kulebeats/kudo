@@ -19,7 +19,7 @@ export type MailKind = 'bill' | 'delivery' | 'school' | 'travel';
  * Goes up whenever the rules below change. The server then reads the last two weeks of mail again
  * with the new rules, so a kind of message they now pick out isn't missed until it comes again.
  */
-export const MAIL_RULES_VERSION = 2;
+export const MAIL_RULES_VERSION = 3;
 
 /** A message a rule picked out. `id` is the account's id and the service's message id. */
 export interface MailItem {
@@ -77,7 +77,7 @@ const SCHOOL = /\b(school|teacher|classroom|pupils?|learners?|homework|pta|unifo
 const ACTION = /\b(please|reminder|required|deadline|bring|sign|consent form|pay|return|submit|rsvp|due)\b/i;
 const TRAVEL = /\b(flight|boarding pass|e-?ticket|itinerary|check-?in (?:is )?(?:now )?open|online check-?in|hotel|accommodation|airbnb|guest ?house|lodge|car hire|car rental|bus ticket|coach ticket|train ticket|trip to|your (?:trip|stay|journey)|travel (?:booking|confirmation|details|itinerary))\b/i;
 const BOOKED = /\b(confirm(?:ed|ation)?|booking|booked|reservation|reserved|itinerary|e-?ticket|ticket|boarding pass|check-?in|upcoming|your (?:trip|stay|journey|flight))\b/i;
-const NOT_TRAVEL = /\b(cancel(?:led|lation)|refund|review your stay|how was your|rate your|thanks for staying|price alert|fares? from|deals?)\b/i;
+const NOT_TRAVEL = /\b(cancel(?:led|lation)|refund|review your stay|tell us about your|how was your|rate your|thanks for staying|price alert|fares? from|deals?|enhance your|extras|exclusive)\b/i;
 const NEWSLETTER = /\b(newsletter|unsubscribe|webinar|sale|offer|% off|deals?)\b/i;
 
 const MON = 'jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec';
