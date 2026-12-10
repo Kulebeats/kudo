@@ -1,4 +1,4 @@
-import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, mailTask, MAIL_PROVIDER_NAME, SUGGEST_RULE_TEXT, type CalendarEvent, type MailItem, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, repeatCopy, stepFields, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, mailTask, MAIL_PROVIDER_NAME, SUGGEST_RULE_TEXT, type CalendarEvent, type MailItem, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task, Template, View } from './hooks';
@@ -103,32 +103,13 @@ async function dropNext(nextId: string): Promise<void> {
 async function createNext(t: TaskData, today: string): Promise<{ copy: string; day: string }> {
   const day = nextRepeatDay(t.repeat!, t.day, today);
   const copy = await create('task', {
-    ...repeatCopy(t),
+    ...repeatCopy(t, newId),
     day,
     deadline: t.deadline && t.day ? addDays(t.deadline, daysBetween(t.day, day)) : null,
   });
   return { copy, day };
 }
 
-/** The fields a repeating task's next copy keeps: what it is, not how far it got. */
-function repeatCopy(t: TaskData): Partial<TaskData> & { title: string } {
-  return {
-    title: t.title,
-    kindId: t.kindId,
-    listId: t.listId,
-    time: t.time,
-    evening: t.evening,
-    repeat: t.repeat,
-    reminder: t.reminder,
-    moreReminders: t.moreReminders,
-    remindAgain: t.remindAgain,
-    important: t.important,
-    labels: t.labels,
-    sectionId: t.sectionId,
-    notes: t.notes,
-    steps: t.steps.map((s) => ({ ...s, id: newId(), done: false })),
-  };
-}
 
 export async function deleteTask(task: Task): Promise<void> {
   await updateTask(task, { deleted: true }, `Deleted ${quote(task.title)}`);
@@ -189,14 +170,7 @@ export async function addTasks(all: (Partial<TaskData> & { title: string })[], k
 
 // ---- Steps ----
 
-/** Fields after a change to the steps. Ticking the last open step finishes the task; reopening one reopens it. */
-export function stepFields(task: Pick<TaskData, 'done'>, steps: Step[], now = Date.now()): Partial<TaskData> {
-  const { done, total } = stepProgress(steps);
-  const fields: Partial<TaskData> = { steps };
-  if (total > 0 && done === total && !task.done) Object.assign(fields, { done: true, doneAt: now });
-  if (task.done && total > 0 && done < total) Object.assign(fields, { done: false, doneAt: null });
-  return fields;
-}
+export { stepFields };
 
 /** Changes the steps from the task as it is right now on the device, then offers Undo. */
 async function editSteps(task: Pick<Task, 'id' | 'title'>, edit: (steps: Step[]) => Step[], text?: string): Promise<void> {

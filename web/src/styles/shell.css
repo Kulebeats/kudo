@@ -442,3 +442,24 @@
 .cal-help p {
   margin: 0 0 8px;
 }
+/* A new access key, shown once with the address it goes with. */
+.claude-fresh {
+  margin-top: 16px;
+  padding: 12px;
+  max-width: 560px;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+}
+.claude-fresh p {
+  margin: 0 0 8px;
+}
+.claude-copy {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+}
+.claude-value {
+  min-width: 0;
+}
