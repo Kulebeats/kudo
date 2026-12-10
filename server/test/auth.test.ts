@@ -78,6 +78,11 @@ describe('signing in', () => {
     expect(res.body).toEqual({ ok: true, version: '0.0.0-test' });
   });
 
+  it('serves the privacy page without a session', async () => {
+    const res = await request(app()).get('/privacy').expect(200).expect('Content-Type', /html/);
+    expect(res.text).toContain('Lelo privacy');
+  });
+
   it('keeps /api/me closed until signed in', async () => {
     await request(app()).get('/api/me').expect(401);
   });

@@ -281,7 +281,7 @@ const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string'
 
 const keys = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every((x) => typeof x === 'string' && x.length > 0 && x.length <= 300);
 /** Kept here as well as in suggest.ts, so the model has no import from it. */
-const SUGGEST_RULE_IDS = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school'] as const;
+const SUGGEST_RULE_IDS = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school', 'travel'] as const;
 
 /** A label: letters, digits, "-" and "_", up to 30. */
 export const LABEL = /^[\p{L}\p{N}_-]{1,30}$/u;

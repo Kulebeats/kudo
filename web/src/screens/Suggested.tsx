@@ -11,6 +11,7 @@ function title(s: Suggestion, today: string): string {
     case 'bill':
     case 'delivery':
     case 'school':
+    case 'travel':
       return mailTask(s.mail, today).title;
     case 'trip':
       return `Pack for ${s.event.title}`;
@@ -30,6 +31,7 @@ function actions(s: Suggestion): { yes: string; alt?: string } {
     case 'repeat':
       return { yes: 'Make it repeat' };
     case 'trip':
+    case 'travel':
       return { yes: 'Add packing list' };
     case 'prep':
     case 'bill':
@@ -48,6 +50,7 @@ const FROM: Record<Suggestion['rule'], string> = {
   bill: 'From your mail',
   delivery: 'From your mail',
   school: 'From your mail',
+  travel: 'From your mail',
 };
 
 function Row({ s, kinds, today }: { s: Suggestion; kinds: readonly Kind[]; today: string }) {

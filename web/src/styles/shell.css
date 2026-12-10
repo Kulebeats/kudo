@@ -434,6 +434,11 @@
   color: var(--text);
   font: inherit;
 }
+/* The app secret box is a text box drawn as dots, so Chrome doesn't
+   offer the saved Lelo sign-in for it. */
+.masked {
+  -webkit-text-security: disc;
+}
 .cal-help p {
   margin: 0 0 8px;
 }

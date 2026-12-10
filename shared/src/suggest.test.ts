@@ -99,6 +99,27 @@ describe('suggestions', () => {
     expect(suggestions({ tasks: [], events: [], mail, today, prefs: { ...prefs, muted: ['bill'] }, now }).map((s) => s.rule)).toEqual(['school']);
   });
 
+  it('offers one packing list for a run of travel mail, and drops the run when one is turned down', () => {
+    const m = (id: string, over: Partial<MailItem>): MailItem => ({
+      id, accountId: 'g', provider: 'google', kind: 'travel', from: 'Airline <noreply@flyair.example>',
+      subject: 'Online check-in', preview: '', receivedDay: '2026-12-07', link: null, due: null, ...over,
+    });
+    const mail = [
+      m('g:1', { subject: 'E-ticket', receivedDay: '2026-12-01' }),
+      m('g:2', { subject: 'Online check-in', receivedDay: today }),
+      m('g:3', { from: 'stepup@mail.flyair.example', subject: 'Your trip to Johannesburg', receivedDay: '2026-12-06' }),
+      m('g:4', { from: 'Lodge <b@lodge.example>', subject: 'Your stay is confirmed', due: '2026-12-12' }),
+      m('g:5', { from: 'Old <a@old.example>', subject: 'Your trip', due: '2026-12-01' }),
+    ];
+    const got = suggestions({ tasks: [], events: [], mail, today, prefs, now });
+    expect(got.map((s) => [s.rule, s.key, s.why])).toEqual([
+      ['travel', 'mail:g:2', 'In Gmail, today. A packing list for it?'],
+      ['travel', 'mail:g:4', 'In Gmail, yesterday. Travel date: Sat. A packing list, due the day before?'],
+    ]);
+    const later = suggestions({ tasks: [], events: [], mail, today, prefs: { ...prefs, dismissed: ['mail:g:2'] }, now });
+    expect(later.map((s) => s.key)).toEqual(['mail:g:4']);
+  });
+
   it('accepts exactly these rules in synced prefs', () => {
     expect(checkFields('prefs', { muted: [...SUGGEST_RULES] })).toBeUndefined();
     expect(checkFields('prefs', { muted: ['mail'] })).toBeDefined();

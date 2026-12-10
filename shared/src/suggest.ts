@@ -1,6 +1,6 @@
 import { addDays, dayInText, daysBetween, type Ymd } from './dates.js';
 import { tripKey, upcomingTrips, type CalendarEvent } from './calendar.js';
-import { MAIL_PROVIDER_NAME, type MailItem } from './mail.js';
+import { MAIL_PROVIDER_NAME, senderGroup, type MailItem } from './mail.js';
 import type { PrefsData, Repeat, TaskData } from './model.js';
 
 /**
@@ -8,7 +8,7 @@ import type { PrefsData, Repeat, TaskData } from './model.js';
  * changed until it is accepted. A suggestion turned down stays turned down (its key is kept), and
  * a whole rule can be switched off.
  */
-export const SUGGEST_RULES = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school'] as const;
+export const SUGGEST_RULES = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school', 'travel'] as const;
 export type SuggestRule = (typeof SUGGEST_RULES)[number];
 
 export const SUGGEST_RULE_TEXT: Record<SuggestRule, { name: string; reads: string }> = {
@@ -20,6 +20,7 @@ export const SUGGEST_RULE_TEXT: Record<SuggestRule, { name: string; reads: strin
   bill: { name: 'Bills by email', reads: 'A bill, invoice or renewal in your mail, planned three days before it’s due.' },
   delivery: { name: 'Deliveries', reads: 'A parcel or order on its way, from your mail.' },
   school: { name: 'School mail', reads: 'Mail from school that asks for something: a form, a payment, something to bring.' },
+  travel: { name: 'Travel bookings', reads: 'A flight, hotel or ticket booking in your mail, for a packing list.' },
 };
 
 type TaskLike = TaskData & { id: string };
@@ -34,7 +35,7 @@ export type Suggestion =
   | (Base & { rule: 'repeat'; task: TaskLike; repeat: Repeat })
   | (Base & { rule: 'trip'; event: CalendarEvent })
   | (Base & { rule: 'prep'; event: CalendarEvent; title: string })
-  | (Base & { rule: 'bill' | 'delivery' | 'school'; mail: MailItem });
+  | (Base & { rule: 'bill' | 'delivery' | 'school' | 'travel'; mail: MailItem });
 
 const PREP_WORDS = /\b(meeting|review|interview|presentation|present|pitch|exam|appointment|dentist|doctor|clinic|workshop|talk|board|training|webinar|demo|hearing|viva|defen[cs]e)\b/i;
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -112,9 +113,25 @@ export function suggestions(input: {
     out.push({ rule: 'repeat', key: `repeat:${name}`.slice(0, 300), task: t, repeat, why: `Finished ${done.length} times before. Make it repeat ${REPEAT_WORD[repeat]}?` });
   }
 
+  // One trip brings a run of mail (ticket, check-in, boarding pass, seat offers), so travel mail
+  // from the same sender, or for the same day, is offered once: the newest stands for the rest, and
+  // turning any of them down turns the whole run down.
+  const dismissedKeys = new Set(prefs.dismissed);
+  const travel = (input.mail ?? []).filter((m) => m.kind === 'travel' && !(m.due && m.due < today));
+  const groupOf = (m: MailItem) => [senderGroup(m.from), m.due].filter(Boolean) as string[];
+  const shares = (a: MailItem, b: MailItem) => groupOf(a).some((g) => groupOf(b).includes(g));
+  const travelPick = new Set<string>();
+  const travelTaken = new Set<string>();
+  for (const m of [...travel].sort((a, b) => (a.receivedDay < b.receivedDay ? 1 : a.receivedDay > b.receivedDay ? -1 : 0))) {
+    if (groupOf(m).some((g) => travelTaken.has(g))) continue;
+    groupOf(m).forEach((g) => travelTaken.add(g));
+    if (!travel.some((o) => dismissedKeys.has(`mail:${o.id}`) && shares(o, m))) travelPick.add(m.id);
+  }
+
   for (const m of input.mail ?? []) {
     // Past its due date, or a delivery from days ago: most likely dealt with already.
     if ((m.due && m.due < today) || (m.kind === 'delivery' && daysBetween(m.receivedDay, today) > 3)) continue;
+    if (m.kind === 'travel' && !travelPick.has(m.id)) continue;
     const why =
       m.kind === 'bill'
         ? m.due && m.due >= today
@@ -122,7 +139,11 @@ export function suggestions(input: {
           : 'A task to pay it?'
         : m.kind === 'delivery'
           ? 'A reminder to look out for it today?'
-          : m.due && m.due >= today
+          : m.kind === 'travel'
+            ? m.due && m.due >= today
+              ? `Travel date: ${dayInText(m.due, today)}. A packing list, due the day before?`
+              : 'A packing list for it?'
+            : m.due && m.due >= today
             ? `Needed by ${dayInText(m.due, today)}. A task for it?`
             : 'A task for it?';
     const got = daysBetween(m.receivedDay, today) <= 0 ? 'today' : dayInText(m.receivedDay, today);

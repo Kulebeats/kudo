@@ -13,6 +13,7 @@ import { BadCalendar, Calendars, type FetchText } from './calendar.js';
 import { BadMail, isProvider, Mail } from './mail.js';
 import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendTest, webPushSender, type Sender } from './push.js';
 import { BadSync, readSyncRequest, sync } from './sync.js';
+import { PRIVACY_HTML } from './privacy.js';
 
 const COOKIE = 'kudo_session';
 const MINUTE = 60 * 1000;
@@ -333,6 +334,12 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
 
   api.use((_req, res) => fail(res, 404, 'Not found.'));
   app.use('/api', api);
+
+  // Public: Google asks for it before an app with Gmail access can be published.
+  app.get('/privacy', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.type('html').send(PRIVACY_HTML);
+  });
 
   // The built web app. Hashed files are cached for good; everything else is checked on each load.
   if (config.webDir && existsSync(path.join(config.webDir, 'index.html'))) {
