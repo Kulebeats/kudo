@@ -14,6 +14,7 @@ import {
 } from '@kudo/shared';
 import type { Db } from './db/client.js';
 import { pushDevices, pushSent, records, serverValues } from './db/schema.js';
+import { open, seal } from './secrets.js';
 
 export interface PushKeys {
   publicKey: string;
@@ -49,11 +50,11 @@ async function readValue(db: Db, name: string): Promise<string | undefined> {
 /** The key pair that signs notifications. Made once, on first use, and kept in the database. */
 export async function pushKeys(db: Db): Promise<PushKeys> {
   const saved = await readValue(db, KEYS);
-  if (saved) return JSON.parse(saved) as PushKeys;
+  if (saved) return JSON.parse(open(saved)) as PushKeys;
   const fresh = generateVAPIDKeys();
-  await db.insert(serverValues).values({ name: KEYS, value: JSON.stringify(fresh) }).onConflictDoNothing();
+  await db.insert(serverValues).values({ name: KEYS, value: seal(JSON.stringify(fresh)) }).onConflictDoNothing();
   // Another start may have saved its pair first; everyone uses the one that was kept.
-  return JSON.parse((await readValue(db, KEYS))!) as PushKeys;
+  return JSON.parse(open((await readValue(db, KEYS))!)) as PushKeys;
 }
 
 /** The contact the push services see: the site's own address once a device has signed up over HTTPS. */

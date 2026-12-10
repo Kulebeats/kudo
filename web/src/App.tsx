@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { BulkBar } from './components/BulkBar';
 import { TaskDetailsHost } from './components/TaskDetails';
 import { ToastHost } from './components/Toast';
 import { useKinds, useLists, useTasks, useTemplates, useViews } from './data/hooks';
 import { clearSelected } from './data/selection';
-import { clearDevice, startSync } from './data/store';
+import { clearDevice, clearSignedOutDevice, startSync } from './data/store';
 import { matchRoute } from './lib/routes';
 import { usePath, useQueryParam } from './lib/router';
 import { registerExistingPush } from './lib/push';
@@ -18,6 +18,10 @@ import { PhoneShell } from './shell/PhoneShell';
 
 export function App() {
   const { session, signIn, signOut, expired, retry } = useSession();
+  const signedOutByServer = useCallback(() => {
+    expired();
+    void clearSignedOutDevice().catch(() => undefined);
+  }, [expired]);
 
   // Nothing is drawn while the first check runs: it takes a moment, and a spinner would only flash.
   if (session.state === 'loading') return null;
@@ -29,7 +33,7 @@ export function App() {
         await signOut();
         await clearDevice();
       }}
-      expired={expired}
+      expired={signedOutByServer}
     />
   );
 }

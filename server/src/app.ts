@@ -4,6 +4,7 @@ import express, { type NextFunction, type Request, type RequestHandler, type Res
 import helmet from 'helmet';
 import { isYmd, type ApiError, type Health, type Me } from '@kudo/shared';
 import { findAccount } from './auth/account.js';
+import { newDeviceMark, readDeviceMark } from './auth/device.js';
 import { verifyPassword } from './auth/password.js';
 import { FailureLimiter } from './auth/rateLimit.js';
 import { createSession, deleteSession, findSession, type SessionUser } from './auth/sessions.js';
@@ -16,6 +17,9 @@ import { BadSync, readSyncRequest, sync } from './sync.js';
 import { PRIVACY_HTML } from './privacy.js';
 
 const COOKIE = 'kudo_session';
+/** Marks a device that has signed in before; see auth/device.ts. */
+const DEVICE_COOKIE = 'kudo_device';
+const YEAR = 365 * 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 
 declare module 'express-serve-static-core' {
@@ -123,7 +127,10 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
   });
 
   // Five wrong passwords from one address, or fifty in total, pause sign-in for up to 15 minutes.
+  // A device that has signed in before is spared the pause that strangers set off (the fifty in total),
+  // so a flood of wrong passwords from elsewhere can't lock the owner out; its own wrong tries still count.
   const perAddress = new FailureLimiter(5, 15 * MINUTE);
+  const perDevice = new FailureLimiter(5, 15 * MINUTE);
   const overall = new FailureLimiter(50, 15 * MINUTE);
 
   api.post('/login', async (req, res) => {
@@ -132,7 +139,10 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
       return fail(res, 400, 'Enter your password.');
     }
     const address = req.ip ?? 'unknown';
-    const wait = Math.max(perAddress.retryAfter(address), overall.retryAfter('all'));
+    const device = await readDeviceMark(db, readCookie(req, DEVICE_COOKIE));
+    const wait = device
+      ? Math.max(perAddress.retryAfter(address), perDevice.retryAfter(device))
+      : Math.max(perAddress.retryAfter(address), overall.retryAfter('all'));
     if (wait > 0) {
       res.setHeader('Retry-After', String(wait));
       return fail(res, 429, `Too many wrong passwords. Try again in ${Math.ceil(wait / 60)} minutes.`);
@@ -140,14 +150,17 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
     // The try is counted as a failure before anything slow runs, so a burst of parallel tries cannot slip past the limit.
     // It is taken back if the password turns out to be right.
     perAddress.fail(address);
-    overall.fail('all');
+    if (device) perDevice.fail(device);
+    else overall.fail('all');
     const account = await findAccount(db);
     if (!account) return fail(res, 503, 'Lelo has no account yet. Set KUDO_PASSWORD on the server and restart it.');
     if (!(await verifyPassword(password, account.passwordHash))) {
       return fail(res, 401, 'That password is not right.');
     }
     perAddress.clear(address);
-    overall.forgetOne('all');
+    if (device) perDevice.clear(device);
+    else overall.forgetOne('all');
+    res.cookie(DEVICE_COOKIE, await newDeviceMark(db), { httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/api/login', maxAge: YEAR });
     const { token, expiresAt } = await createSession(db, account.id, req.headers['user-agent'], config.sessionDays);
     setCookie(req, res, token, expiresAt);
     res.json({ username: account.username } satisfies Me);

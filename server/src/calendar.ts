@@ -13,6 +13,7 @@ import {
 } from '@kudo/shared';
 import type { Db } from './db/client.js';
 import { calendars, records } from './db/schema.js';
+import { BadStatus, fetchPublicText, NotPublic, TooLarge } from './publicFetch.js';
 
 /** Reads a calendar link. Swappable in tests, so they never go out to the internet. */
 export type FetchText = (url: string) => Promise<string>;
@@ -23,10 +24,16 @@ const DAY_MS = 86_400_000;
 
 export class BadCalendar extends Error {}
 
+/** Only links on the public internet are read; one that leads to this server or its private network is refused. */
 export const fetchText: FetchText = async (url) => {
-  const res = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'follow', headers: { Accept: 'text/calendar, */*' } });
-  if (!res.ok) throw new BadCalendar(`The calendar answered ${res.status}.`);
-  return readCapped(res.body, MAX_BYTES);
+  try {
+    return await fetchPublicText(url, { timeoutMs: 15_000, maxBytes: MAX_BYTES, headers: { Accept: 'text/calendar, */*' } });
+  } catch (err) {
+    if (err instanceof BadStatus) throw new BadCalendar(`The calendar answered ${err.status}.`);
+    if (err instanceof TooLarge) throw new BadCalendar('The calendar is too large to read.');
+    if (err instanceof NotPublic) throw new BadCalendar('That link doesn’t lead to a calendar on the internet.');
+    throw err;
+  }
 };
 
 /** Reads a body up to a size, and stops reading (rather than buffering it all) once it is past it. */

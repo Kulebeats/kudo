@@ -16,6 +16,7 @@ import {
 import type { Db } from './db/client.js';
 import { mailAccounts, mailItems, serverValues } from './db/schema.js';
 import { ownerTimeZone } from './calendar.js';
+import { open, seal } from './secrets.js';
 
 /**
  * Reading mail for suggestions, through Microsoft Graph and the Gmail API, with the person's own
@@ -109,7 +110,7 @@ export class Mail {
       .where(eq(serverValues.name, APP(provider)));
     if (!rows[0]) return null;
     try {
-      return JSON.parse(rows[0].value) as AppConfig;
+      return JSON.parse(open(rows[0].value)) as AppConfig;
     } catch {
       return null;
     }
@@ -148,11 +149,13 @@ export class Mail {
     const clientSecret = secretIn || (before?.clientId === clientId ? before.clientSecret : '');
     if (!clientSecret || clientSecret.length > 500 || /\s/.test(clientSecret)) throw new BadMail('Paste the client secret (its value, not its ID).');
     const audience: MicrosoftAudience = body.audience === 'work' || body.audience === 'both' ? body.audience : 'personal';
-    const value = JSON.stringify({
-      clientId,
-      clientSecret,
-      audience,
-    } satisfies AppConfig);
+    const value = seal(
+      JSON.stringify({
+        clientId,
+        clientSecret,
+        audience,
+      } satisfies AppConfig),
+    );
     await this.db
       .insert(serverValues)
       .values({ name: APP(provider), value })
@@ -240,13 +243,13 @@ export class Mail {
       .from(mailAccounts)
       .where(and(eq(mailAccounts.provider, provider), eq(mailAccounts.email, email)));
     if (existing[0]) {
-      await this.db.update(mailAccounts).set({ refreshToken: tokens.refresh, error: null, enabled: true }).where(eq(mailAccounts.id, existing[0].id));
+      await this.db.update(mailAccounts).set({ refreshToken: seal(tokens.refresh), error: null, enabled: true }).where(eq(mailAccounts.id, existing[0].id));
     } else {
       await this.db.insert(mailAccounts).values({
         id: randomUUID(),
         provider,
         email,
-        refreshToken: tokens.refresh,
+        refreshToken: seal(tokens.refresh),
       });
     }
     return email;
@@ -397,12 +400,13 @@ export class Mail {
     const provider = a.provider as MailProvider;
     const app = await this.app(provider);
     if (!app) throw new BadMail('The app was removed. Add it again in Connections.');
+    const refreshToken = open(a.refreshToken);
     const tokens = await this.token(provider, app, {
       grant_type: 'refresh_token',
-      refresh_token: a.refreshToken,
+      refresh_token: refreshToken,
     });
-    if (tokens.refresh && tokens.refresh !== a.refreshToken) {
-      await this.db.update(mailAccounts).set({ refreshToken: tokens.refresh }).where(eq(mailAccounts.id, a.id));
+    if (tokens.refresh && tokens.refresh !== refreshToken) {
+      await this.db.update(mailAccounts).set({ refreshToken: seal(tokens.refresh) }).where(eq(mailAccounts.id, a.id));
     }
     // From an hour before the last read (so nothing slips between reads), at most two weeks back.
     const since = Math.max(t - MAIL_DAYS * DAY_MS, a.checkedAt ? a.checkedAt.getTime() - 60 * 60_000 : 0);

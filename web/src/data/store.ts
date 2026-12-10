@@ -67,10 +67,36 @@ export async function create<T extends RecordType>(type: T, fields: Partial<Data
   return id;
 }
 
+/** What other screens keep on the device from the server: mail suggestions and calendar events. */
+const SERVER_COPIES = ['kudo.mail', 'kudo.events'];
+
+function clearServerCopies(): void {
+  try {
+    for (const key of SERVER_COPIES) localStorage.removeItem(key);
+  } catch {
+    /* storage is off: nothing was kept */
+  }
+}
+
 export async function clearDevice(): Promise<void> {
+  clearServerCopies();
   await db.transaction('rw', db.records, db.outbox, db.meta, async () => {
     await db.records.clear();
     await db.outbox.clear();
+    await db.meta.clear();
+  });
+}
+
+/**
+ * For a device the server has signed out (signed out elsewhere, or the password changed): nothing of
+ * the owner's stays readable on it. Changes not yet sent are the one exception; they and the tasks
+ * they belong to are kept, so signing in again sends them rather than losing them.
+ */
+export async function clearSignedOutDevice(): Promise<void> {
+  clearServerCopies();
+  await db.transaction('rw', db.records, db.outbox, db.meta, async () => {
+    if ((await db.outbox.count()) > 0) return;
+    await db.records.clear();
     await db.meta.clear();
   });
 }

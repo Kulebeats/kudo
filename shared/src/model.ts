@@ -383,7 +383,8 @@ export function checkFields(type: RecordType, fields: Record<string, unknown>): 
   const keys = Object.keys(fields);
   if (keys.length === 0) return 'No fields';
   for (const key of keys) {
-    const rule = rules[key];
+    // Own rules only: names every object has, such as "constructor", are not fields.
+    const rule = Object.hasOwn(rules, key) ? rules[key] : undefined;
     if (!rule) return `Unknown field ${type}.${key}`;
     if (!rule(fields[key])) return `Bad value for ${type}.${key}`;
   }
