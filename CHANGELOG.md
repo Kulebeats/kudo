@@ -2,6 +2,12 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.13.2 Travel bookings, tidied
+
+- Mail from a trip that's already over is no longer offered: when every date a sender's travel mail names is past, its undated mail (a reminder, a boarding pass) is taken to belong to that trip too. Travel mail with no date at all is only offered for three days after it comes.
+- Travel mail with no date that came the same day, such as a boarding pass from a booking agent and a check-in reminder from the airline, is one trip and gives one suggestion.
+- “Tell us about your stay” and “travel extras” offers are no longer read as bookings. The mail already kept is sorted again under these rules on the first start.
+
 ## 0.13.1 Travel bookings
 
 - Travel bookings: a flight, hotel or ticket booking in Outlook or Gmail (an e-ticket, a check-in reminder, a boarding pass, a stay confirmation) now brings a suggestion for a packing list. Accepting it adds “Pack for the trip” with the packing list from Settings > Trips as its steps, planned the day before the travel date when the mail names one (“11 Dec”, “11DEC” as on e-tickets, “December 11”), otherwise today. One trip's run of mail from the same airline or for the same day gives one suggestion, which takes the travel date any of them names, and turning it down (or accepting it) holds for the whole trip, even after the first mails are no longer kept. Cancellations, refunds, fare offers and “how was your stay” mail are left alone. It can be switched off like any other rule.

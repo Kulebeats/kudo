@@ -127,6 +127,25 @@ describe('suggestions', () => {
     expect(later(['travel:flyair:2026-11-02'], undated)).toContain('travel:flyair:~2026-12');
   });
 
+  it('leaves out trips that are over, and joins undated mail that came the same day', () => {
+    const m = (id: string, over: Partial<MailItem>): MailItem => ({
+      id, accountId: 'g', provider: 'google', kind: 'travel', from: 'Airline <noreply@flyair.example>',
+      subject: 'Online check-in', preview: '', receivedDay: today, link: null, due: null, ...over,
+    });
+    const keys = (mail: MailItem[]) => suggestions({ tasks: [], events: [], mail, today, prefs, now }).map((s) => s.key);
+    // An undated reminder from an airline whose dated mail is all past belongs to that past trip.
+    expect(keys([m('a:1', { from: 'Other <x@other.example>', receivedDay: '2026-12-04', due: '2026-12-06' }), m('a:2', { from: 'Other <x@other.example>', receivedDay: '2026-12-07' })])).toEqual([]);
+    // Undated mail is only offered while it's new.
+    expect(keys([m('a:3', { receivedDay: '2026-11-30' })])).toEqual([]);
+    expect(keys([m('a:4', { receivedDay: '2026-12-06' })])).toEqual(['travel:flyair:~2026-12']);
+    // A boarding pass from a booking agent and a check-in from the airline, both today, are one trip.
+    expect(keys([m('a:5', {}), m('a:6', { from: 'Agent <no-reply@agent.example>', subject: 'Boarding pass' })])).toHaveLength(1);
+    // ...and take the date an older mail from either of them names, whichever is read first.
+    const linked = [m('a:7', {}), m('a:8', { from: 'Agent <no-reply@agent.example>' }), m('a:9', { from: 'Agent <no-reply@agent.example>', receivedDay: '2026-12-01', due: '2026-12-11' })];
+    expect(keys(linked)).toEqual(['travel:flyair:2026-12-11']);
+    expect(keys([linked[1]!, linked[0]!, linked[2]!])).toEqual(['travel:agent:2026-12-11']);
+  });
+
   it('accepts exactly these rules in synced prefs', () => {
     expect(checkFields('prefs', { muted: [...SUGGEST_RULES] })).toBeUndefined();
     expect(checkFields('prefs', { muted: ['mail'] })).toBeDefined();
