@@ -99,6 +99,9 @@ function getOnce(url: URL, opts: { timeoutMs: number; maxBytes: number; headers:
       res.on('end', () => resolve({ status, location, text: Buffer.concat(chunks).toString('utf8') }));
       res.on('error', reject);
     });
+    // The socket timeout only counts silence; this ends a download that trickles on past the whole allowance.
+    const whole = setTimeout(() => req.destroy(new Error('Timed out')), opts.timeoutMs);
+    req.on('close', () => clearTimeout(whole));
     req.on('timeout', () => req.destroy(new Error('Timed out')));
     req.on('error', reject);
   });
