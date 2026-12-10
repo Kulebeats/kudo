@@ -3,6 +3,7 @@ import { CALENDAR_SOURCE_NAME, type CalendarInfo } from '@kudo/shared';
 import { Button, Switch } from '../components';
 import { calendarsChanged } from '../data/calendar';
 import { api } from '../lib/api';
+import { ClaudeConnection } from './ClaudeConnection';
 import { MailConnections } from './MailConnections';
 
 function ago(ms: number | null): string {
@@ -131,6 +132,7 @@ export function Connections() {
       </section>
 
       <MailConnections />
+      <ClaudeConnection />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { MIN_PASSWORD_LENGTH } from '@kudo/shared';
 import type { Db } from '../db/client.js';
 import { users } from '../db/schema.js';
 import { hashPassword } from './password.js';
+import { removeAllAccessKeys } from './accessKeys.js';
 import { deleteSessionsOfUser } from './sessions.js';
 import { forgetDeviceMarks } from './device.js';
 
@@ -33,7 +34,7 @@ export async function ensureAccount(db: Db, initialPassword: string | undefined)
   return 'created';
 }
 
-/** Sets a new password and signs every device out. */
+/** Sets a new password, signs every device out and removes Claude's access keys. */
 export async function setPassword(db: Db, password: string): Promise<void> {
   const problem = checkPasswordRules(password);
   if (problem) throw new Error(problem);
@@ -45,4 +46,5 @@ export async function setPassword(db: Db, password: string): Promise<void> {
     .returning({ id: users.id });
   if (row) await deleteSessionsOfUser(db, row.id);
   await forgetDeviceMarks(db);
+  await removeAllAccessKeys(db);
 }
