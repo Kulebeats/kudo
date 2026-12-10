@@ -2,6 +2,15 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.13.1 Travel bookings
+
+- Travel bookings: a flight, hotel or ticket booking in Outlook or Gmail (an e-ticket, a check-in reminder, a boarding pass, a stay confirmation) now brings a suggestion for a packing list. Accepting it adds “Pack for the trip” with the packing list from Settings > Trips as its steps, planned the day before the travel date when the mail names one (“11 Dec”, “11DEC” as on e-tickets, “December 11”), otherwise today. One trip's run of mail from the same airline or for the same day gives one suggestion, which takes the travel date any of them names, and turning it down (or accepting it) holds for the whole trip, even after the first mails are no longer kept. Cancellations, refunds, fare offers and “how was your stay” mail are left alone. It can be switched off like any other rule.
+- A “please confirm your subscription” mail is no longer read as a bill.
+- When the mail rules change, the server sorts the mail it kept again under the new rules and reads the last two weeks of each mailbox again, so mail the new rules cover shows up straight away instead of only when the next one comes. Nothing kept is lost if a mailbox can't be read at that moment.
+- Connections: Chrome no longer fills the saved Lelo sign-in into the Client ID and app secret boxes. The secret box still shows dots.
+- A public privacy page at `/privacy`, which Google asks for before an app with Gmail access can be published (otherwise Gmail has to be signed in again every 7 days).
+- Server: no migration. The first start reads the connected mailboxes again.
+
 ## 0.13 Act faster
 
 - Select several tasks and change them together. On the PC, Ctrl+click (Cmd+click on a Mac) a task, or right-click it and pick Select. On the phone, hold a task. Then tap more tasks to add them. The bar that shows can move them to today, tomorrow or any day, move them to a list, change their kind, mark them important, send them to the backlog, finish them or delete them. Every change comes with one Undo for all of them. “Select all” picks every task on the screen, and Esc or the cross stops selecting.

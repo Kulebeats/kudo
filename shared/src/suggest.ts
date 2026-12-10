@@ -1,6 +1,6 @@
 import { addDays, dayInText, daysBetween, type Ymd } from './dates.js';
 import { tripKey, upcomingTrips, type CalendarEvent } from './calendar.js';
-import { MAIL_PROVIDER_NAME, type MailItem } from './mail.js';
+import { MAIL_PROVIDER_NAME, senderGroup, type MailItem } from './mail.js';
 import type { PrefsData, Repeat, TaskData } from './model.js';
 
 /**
@@ -8,7 +8,7 @@ import type { PrefsData, Repeat, TaskData } from './model.js';
  * changed until it is accepted. A suggestion turned down stays turned down (its key is kept), and
  * a whole rule can be switched off.
  */
-export const SUGGEST_RULES = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school'] as const;
+export const SUGGEST_RULES = ['deadline', 'trip', 'prep', 'stale', 'repeat', 'bill', 'delivery', 'school', 'travel'] as const;
 export type SuggestRule = (typeof SUGGEST_RULES)[number];
 
 export const SUGGEST_RULE_TEXT: Record<SuggestRule, { name: string; reads: string }> = {
@@ -20,6 +20,7 @@ export const SUGGEST_RULE_TEXT: Record<SuggestRule, { name: string; reads: strin
   bill: { name: 'Bills by email', reads: 'A bill, invoice or renewal in your mail, planned three days before it’s due.' },
   delivery: { name: 'Deliveries', reads: 'A parcel or order on its way, from your mail.' },
   school: { name: 'School mail', reads: 'Mail from school that asks for something: a form, a payment, something to bring.' },
+  travel: { name: 'Travel bookings', reads: 'A flight, hotel or ticket booking in your mail, for a packing list.' },
 };
 
 type TaskLike = TaskData & { id: string };
@@ -34,7 +35,7 @@ export type Suggestion =
   | (Base & { rule: 'repeat'; task: TaskLike; repeat: Repeat })
   | (Base & { rule: 'trip'; event: CalendarEvent })
   | (Base & { rule: 'prep'; event: CalendarEvent; title: string })
-  | (Base & { rule: 'bill' | 'delivery' | 'school'; mail: MailItem });
+  | (Base & { rule: 'bill' | 'delivery' | 'school' | 'travel'; mail: MailItem });
 
 const PREP_WORDS = /\b(meeting|review|interview|presentation|present|pitch|exam|appointment|dentist|doctor|clinic|workshop|talk|board|training|webinar|demo|hearing|viva|defen[cs]e)\b/i;
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -112,7 +113,38 @@ export function suggestions(input: {
     out.push({ rule: 'repeat', key: `repeat:${name}`.slice(0, 300), task: t, repeat, why: `Finished ${done.length} times before. Make it repeat ${REPEAT_WORD[repeat]}?` });
   }
 
-  for (const m of input.mail ?? []) {
+  // One trip brings a run of mail (ticket, check-in, boarding pass, seat offers), so travel mail
+  // from the same sender, or for the same day, is offered once. The newest stands for the run and
+  // takes the travel date any of them names. Its key names the trip, not a message, so turning it
+  // down (or accepting it) holds after the messages themselves are gone.
+  const travel = (input.mail ?? []).filter((m) => m.kind === 'travel' && !(m.due && m.due < today));
+  const groupOf = (m: MailItem) => [senderGroup(m.from), m.due].filter(Boolean) as string[];
+  const shares = (a: MailItem, b: MailItem) => groupOf(a).some((g) => groupOf(b).includes(g));
+  const newest = [...travel].sort((a, b) => (a.receivedDay < b.receivedDay ? 1 : a.receivedDay > b.receivedDay ? -1 : 0));
+  const travelPick = new Map<string, { mail: MailItem; key: string }>();
+  const travelTaken = new Set<string>();
+  const handled = prefs.dismissed.filter((k) => k.startsWith('travel:'));
+  for (const m of newest) {
+    if (groupOf(m).some((g) => travelTaken.has(g))) continue;
+    const run = newest.filter((o) => o === m || shares(o, m));
+    run.forEach((o) => groupOf(o).forEach((g) => travelTaken.add(g)));
+    const due = m.due ?? run.find((o) => o.due)?.due ?? null;
+    const group = senderGroup(m.from);
+    const key = `travel:${group}:${due ?? `~${m.receivedDay.slice(0, 7)}`}`;
+    // With no date, a trip from the same sender already dealt with, still to come or this month, covers it.
+    const covers = (k: string) => {
+      if (!k.startsWith(`travel:${group}:`)) return false;
+      const when = k.slice(group.length + 8);
+      return when.startsWith('~') ? when === `~${m.receivedDay.slice(0, 7)}` : when >= today;
+    };
+    if (!due && handled.some(covers)) continue;
+    travelPick.set(m.id, { mail: { ...m, due }, key });
+  }
+
+  for (const raw of input.mail ?? []) {
+    const pick = raw.kind === 'travel' ? travelPick.get(raw.id) : undefined;
+    if (raw.kind === 'travel' && !pick) continue;
+    const m = pick?.mail ?? raw;
     // Past its due date, or a delivery from days ago: most likely dealt with already.
     if ((m.due && m.due < today) || (m.kind === 'delivery' && daysBetween(m.receivedDay, today) > 3)) continue;
     const why =
@@ -122,11 +154,15 @@ export function suggestions(input: {
           : 'A task to pay it?'
         : m.kind === 'delivery'
           ? 'A reminder to look out for it today?'
-          : m.due && m.due >= today
+          : m.kind === 'travel'
+            ? m.due && m.due >= today
+              ? `Travel date: ${dayInText(m.due, today)}. A packing list, due the day before?`
+              : 'A packing list for it?'
+            : m.due && m.due >= today
             ? `Needed by ${dayInText(m.due, today)}. A task for it?`
             : 'A task for it?';
     const got = daysBetween(m.receivedDay, today) <= 0 ? 'today' : dayInText(m.receivedDay, today);
-    out.push({ rule: m.kind, key: `mail:${m.id}`, mail: m, why: `In ${MAIL_PROVIDER_NAME[m.provider]}, ${got}. ${why}` });
+    out.push({ rule: m.kind, key: pick?.key ?? `mail:${m.id}`, mail: m, why: `In ${MAIL_PROVIDER_NAME[m.provider]}, ${got}. ${why}` });
   }
 
   const muted = new Set(prefs.muted);

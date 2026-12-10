@@ -37,7 +37,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
         navigateFallback: '/index.html',
         // The API is never answered from the cache.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/privacy$/],
         cleanupOutdatedCaches: true,
         // Reminders: the push and notification-tap handlers.
         importScripts: ['push-sw.js'],

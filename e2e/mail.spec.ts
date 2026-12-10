@@ -54,6 +54,39 @@ test('a bill from mail becomes a task planned three days before it is due', asyn
   await expect(page.getByRole('switch', { name: 'Bills by email' })).toBeVisible();
 });
 
+test('a flight booking from mail becomes a packing list for the day before', async ({ page }, info) => {
+  const flight = unique(info, 'E-ticket LUN JNB');
+  await page.route('**/api/mail/items', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: `acc:${flight}`,
+            accountId: 'acc',
+            provider: 'google',
+            kind: 'travel',
+            from: 'Airline <noreply@flyair.example>',
+            subject: flight,
+            preview: 'Your e-ticket itinerary',
+            receivedDay: ymd(0),
+            link: null,
+            due: ymd(5),
+          },
+        ],
+      },
+    }),
+  );
+  await signIn(page);
+  await page.goto('/suggested');
+  const row = page.getByRole('article', { name: `Pack for the trip: ${flight}` });
+  await expect(row).toBeVisible();
+  await expect(row.getByText('A packing list, due the day before?')).toBeVisible();
+  await row.getByRole('button', { name: 'Add packing list' }).click();
+  await expect(row).toBeHidden();
+  await expect(page.getByRole('status')).toContainText('Added');
+  await expect(page.getByRole('switch', { name: 'Travel bookings' })).toBeVisible();
+});
+
 test('Connections keeps the app secret and offers the sign-in', async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'One run is enough: the app details are shared by both devices');
   await signIn(page);
@@ -66,6 +99,9 @@ test('Connections keeps the app secret and offers the sign-in', async ({ page },
   await page.getByRole('button', { name: 'Change app details' }).click();
   await expect(page.locator('#mail-google-client')).toHaveValue('test-client.apps.googleusercontent.com');
   await expect(page.locator('#mail-google-secret')).toHaveValue('');
+  // Not a password box, so Chrome doesn't fill the saved Lelo sign-in into it.
+  await expect(page.locator('#mail-google-secret')).toHaveAttribute('type', 'text');
+  await expect(page.locator('#mail-google-secret')).toHaveAttribute('autocomplete', 'off');
   await page.getByRole('button', { name: 'Remove the app and sign out' }).click();
   await expect(page.getByRole('link', { name: 'Sign in with Google' })).toBeHidden();
   await expect(page.locator('#mail-google-secret')).toBeVisible();

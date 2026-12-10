@@ -184,6 +184,34 @@ describe('mail', () => {
     expect(ok.checkedAt).toBeTruthy();
   });
 
+  it('reads the last two weeks again when the rules change', async () => {
+    const { agent, mail, calls, opts } = await setup();
+    await agent.post('/api/mail/apps/google').send({ clientId: 'gid', clientSecret: 'secret-value' }).expect(200);
+    await signIn(agent, 'google');
+    await agent.post('/api/mail/check').expect(200);
+    const reads = () => calls.filter((c) => c.url.includes('/messages/g1?')).length;
+    expect(reads()).toBe(1);
+    // Same rules and read a moment ago: nothing to do.
+    await mail.check();
+    expect(reads()).toBe(1);
+    // Older rules: what is kept is sorted again, even while the service can't be reached...
+    const accountId = (await agent.get('/api/mail').expect(200)).body.accounts[0].id as string;
+    const stale = { id: `${accountId}:old`, accountId, provider: 'google', kind: 'bill', from: 'news@list.example', subject: 'Please confirm your subscription', preview: '', receivedDay: '2026-12-08', link: null, due: null };
+    await database.db.execute(sql`insert into mail_items (id, account_id, data, received_at) values (${stale.id}, ${accountId}, ${JSON.stringify(stale)}::jsonb, now())`);
+    await database.db.execute(sql`update server_values set value = '1' where name = 'mail.rules'`);
+    opts.refreshFails = true;
+    await mail.check();
+    expect(reads()).toBe(1);
+    expect((await agent.get('/api/mail/items').expect(200)).body.items).toMatchObject([{ kind: 'delivery' }]);
+    // ...and each mailbox is read again from two weeks back once it can be, without waiting for the 15-minute turn.
+    opts.refreshFails = false;
+    await mail.check(true);
+    expect(reads()).toBe(2);
+    expect((await agent.get('/api/mail/items').expect(200)).body.items).toMatchObject([{ kind: 'delivery' }]);
+    await mail.check();
+    expect(reads()).toBe(2);
+  });
+
   it('needs a signed-in session to start a sign-in', async () => {
     const app = createApp(config, database.db, { mail: new Mail(database.db, fakeServices().http, () => now) });
     await request(app).get('/api/mail/google/start').expect(303).expect('Location', '/');

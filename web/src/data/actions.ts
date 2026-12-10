@@ -1,4 +1,4 @@
-import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, mailTask, MAIL_PROVIDER_NAME, SUGGEST_RULE_TEXT, type CalendarEvent, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
+import { CLOSE_REASON_TEXT, PLAN_ID, PREFS_ID, type PrefsData, addDays, dayInText, daysBetween, nextPlanStart, nextRepeatDay, stepProgress, suggestRepeat, toYmd, wrapFields, packingItems, packingPlan, repeatWord, tripKey, mailTask, MAIL_PROVIDER_NAME, SUGGEST_RULE_TEXT, type CalendarEvent, type MailItem, type Suggestion, type SuggestRule, type CloseReason, type PlanData, type Step, type TaskData, type WrapChoice } from '@kudo/shared';
 import { change, changeWith, create, db, newId } from './store';
 import { showToast } from './undo';
 import type { Kind, List, Task, Template, View } from './hooks';
@@ -389,6 +389,15 @@ export async function skipTrip(trip: CalendarEvent, prefs: PrefsData): Promise<v
 
 // ---- Suggestions ----
 
+/** Where a task from mail came from, for its notes: sender, subject, preview and a link back. */
+function mailNotes(m: MailItem, today: string): string {
+  const from = m.from.replace(/\s*<[^>]*>/, '') || 'the sender';
+  return [`From ${MAIL_PROVIDER_NAME[m.provider]}: “${m.subject}” from ${from}, ${dayInText(m.receivedDay, today)}.`, m.preview, m.link ? `View the email: ${m.link}` : '']
+    .filter(Boolean)
+    .join('\n\n')
+    .slice(0, 5000);
+}
+
 /** Turns one suggestion down. It isn't offered again. */
 export async function dismissSuggestion(s: Suggestion, prefs: PrefsData): Promise<void> {
   if (s.rule === 'trip') return skipTrip(s.event, prefs);
@@ -423,12 +432,31 @@ export async function acceptSuggestion(s: Suggestion, prefs: PrefsData, kinds: r
       await setPrefs({ dismissed: [...before, s.key].slice(-500) });
       const plan = mailTask(m, today);
       const errands = kinds.find((k) => k.id === 'errands')?.id ?? null;
-      const from = m.from.replace(/\s*<[^>]*>/, '') || 'the sender';
-      const notes = [`From ${MAIL_PROVIDER_NAME[m.provider]}: “${m.subject}” from ${from}, ${dayInText(m.receivedDay, today)}.`, m.preview, m.link ? `View the email: ${m.link}` : '']
-        .filter(Boolean)
-        .join('\n\n')
-        .slice(0, 5000);
+      const notes = mailNotes(m, today);
       await addTask({ ...plan, kindId: s.rule === 'school' ? null : errands, notes }, kinds, () => setPrefs({ dismissed: before }));
+      return;
+    }
+    case 'travel': {
+      // A booking in the mail: the same packing list as a trip on the calendar.
+      const m = s.mail;
+      const before = prefs.dismissed;
+      await setPrefs({ dismissed: [...before, s.key].slice(-500) });
+      const plan = mailTask(m, today);
+      const errands = kinds.find((k) => k.id === 'errands')?.id ?? null;
+      const notes = mailNotes(m, today);
+      const id = await create('task', {
+        ...plan,
+        kindId: errands,
+        notes,
+        steps: packingItems(prefs.packingList).map((t) => ({ id: newId(), title: t, done: false })),
+      });
+      showToast({
+        text: `Added ${quote(plan.title)}`,
+        undo: async () => {
+          await change('task', id, { deleted: true });
+          await setPrefs({ dismissed: before });
+        },
+      });
       return;
     }
     case 'prep': {

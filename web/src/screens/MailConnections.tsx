@@ -65,9 +65,24 @@ function AppForm({ app, onSaved }: { app: MailAppInfo; onSaved: (s: MailStatus) 
   return (
     <form className="cal-add mail-form" onSubmit={(e) => void save(e)}>
       <label htmlFor={`${id}-client`}>Client ID</label>
-      <input id={`${id}-client`} type="text" required autoComplete="off" spellCheck={false} value={clientId} onChange={(e) => setClientId(e.target.value)} />
+      {/* Not a sign-in: no password field and no names a password manager knows, so Chrome doesn't fill Lelo's own password in here. */}
+      <input id={`${id}-client`} name={`${id}-client-id`} type="text" required autoComplete="off" data-1p-ignore data-lpignore="true" spellCheck={false} value={clientId} onChange={(e) => setClientId(e.target.value)} />
       <label htmlFor={`${id}-secret`}>Client secret{app.configured ? ' (leave empty to keep the saved one)' : ''}</label>
-      <input id={`${id}-secret`} type="password" required={!app.configured} autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />
+      <input
+        id={`${id}-secret`}
+        name={`${id}-app-secret`}
+        type="text"
+        className="masked"
+        required={!app.configured}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        data-1p-ignore
+        data-lpignore="true"
+        spellCheck={false}
+        value={secret}
+        onChange={(e) => setSecret(e.target.value)}
+      />
       {app.provider === 'microsoft' && (
         <>
           <label htmlFor={`${id}-aud`}>Accounts the app is registered for</label>
@@ -219,7 +234,7 @@ export function MailConnections() {
         </p>
       )}
       <p className="cap section-note">
-        Lelo only reads mail, never sends or changes it. Every 15 minutes the server looks at the sender, subject and preview of new mail in the inbox, and keeps only messages that look like a bill, a delivery or a request from school, for two weeks. They show in Suggested, and nothing is added until you accept one.
+        Lelo only reads mail, never sends or changes it. Every 15 minutes the server looks at the sender, subject and preview of new mail in the inbox, and keeps only messages that look like a bill, a delivery, a request from school or a travel booking, for two weeks. They show in Suggested, and nothing is added until you accept one.
       </p>
     </section>
   );

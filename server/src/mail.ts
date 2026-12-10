@@ -5,6 +5,7 @@ import {
   localMoment,
   MAIL_DAYS,
   MAIL_PROVIDERS,
+  MAIL_RULES_VERSION,
   type MailAccountInfo,
   type MailAppInfo,
   type MailItem,
@@ -39,6 +40,8 @@ interface AppConfig {
 }
 
 const APP = (p: MailProvider) => `mail.app.${p}`;
+/** The rules version the kept messages were picked with. */
+const RULES = 'mail.rules';
 const DAY_MS = 86_400_000;
 const EVERY_MS = 15 * 60_000;
 const MAX_MESSAGES = 50;
@@ -351,9 +354,31 @@ export class Mail {
       await this.db.delete(mailItems).where(lt(mailItems.receivedAt, new Date(t - MAIL_DAYS * DAY_MS)));
       const accounts = await this.db.select().from(mailAccounts).where(eq(mailAccounts.enabled, true));
       const timeZone = accounts.length ? await ownerTimeZone(this.db) : 'UTC';
+      // New rules: what is kept is sorted again by them (a message they no longer pick out goes),
+      // and each account is read again from two weeks back, so mail they now cover isn't missed.
+      // An account that can't be read now does it when it can; nothing kept is lost meanwhile.
+      const [stored] = await this.db.select({ value: serverValues.value }).from(serverValues).where(eq(serverValues.name, RULES));
+      const rescan = stored?.value !== String(MAIL_RULES_VERSION);
+      if (rescan) {
+        const value = String(MAIL_RULES_VERSION);
+        await this.db.transaction(async (tx) => {
+          for (const row of await tx.select({ id: mailItems.id, data: mailItems.data }).from(mailItems)) {
+            const item = row.data as MailItem;
+            const rule = classifyMail(item, item.receivedDay);
+            if (!rule) await tx.delete(mailItems).where(eq(mailItems.id, row.id));
+            else if (rule.kind !== item.kind || rule.due !== item.due) {
+              await tx.update(mailItems).set({ data: { ...item, kind: rule.kind, due: rule.due } }).where(eq(mailItems.id, row.id));
+            }
+          }
+          await tx.update(mailAccounts).set({ checkedAt: null });
+          await tx.insert(serverValues).values({ name: RULES, value }).onConflictDoUpdate({ target: serverValues.name, set: { value } });
+        });
+        this.seen.clear();
+        accounts.forEach((a) => (a.checkedAt = null));
+      }
       for (const a of accounts) {
         const last = Math.max(a.checkedAt?.getTime() ?? 0, this.tried.get(a.id) ?? 0);
-        if (!force && last && t - last < EVERY_MS) continue;
+        if (!rescan && !force && last && t - last < EVERY_MS) continue;
         this.tried.set(a.id, t);
         try {
           await this.read(a, timeZone, t);
