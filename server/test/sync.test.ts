@@ -166,6 +166,10 @@ describe('the sync endpoint', () => {
     };
     await bad([{ id: 't1', type: 'task', fields: { title: '' }, at: 1 }], /title/);
     await bad([{ id: 't1', type: 'task', fields: { colour: 'red' }, at: 1 }], /Unknown field/);
+    // Names every object has are not fields either.
+    await bad([{ id: 't1', type: 'task', fields: { constructor: 'x' }, at: 1 }], /Unknown field/);
+    await bad([{ id: 't1', type: 'task', fields: { toString: 'x' }, at: 1 }], /Unknown field/);
+    await bad([{ id: 't1', type: 'task', fields: JSON.parse('{"__proto__":{"a":1}}') as Record<string, unknown>, at: 1 }], /Unknown field/);
     await bad([{ id: 't1', type: 'task', fields: { day: '2026-02-31' }, at: 1 }], /day/);
     await bad([{ id: 't1', type: 'task', fields: { time: '25:00' }, at: 1 }], /time/);
     await bad([{ id: 'has space', type: 'task', fields: { title: 'x' }, at: 1 }], /bad id/);

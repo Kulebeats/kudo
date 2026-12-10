@@ -162,6 +162,36 @@ describe('signing in', () => {
     for (let i = 0; i < 6; i++) await request(one).post('/api/login').send({ password: PASSWORD }).expect(200);
   });
 
+  it('spares a device that has signed in before the pause strangers set off', async () => {
+    const one = createApp({ ...config, trustProxy: 1 }, database.db);
+    const mine = request.agent(one);
+    const login = await mine.post('/api/login').send({ password: PASSWORD }).expect(200);
+    expect(String(login.headers['set-cookie'])).toMatch(/kudo_device=[^;]+;.*Path=\/api\/login.*HttpOnly/);
+    // Strangers, each from a new address, use up the fifty in total.
+    for (let i = 0; i < 50; i++) await request(one).post('/api/login').set('X-Forwarded-For', `198.51.100.${i}`).send({ password: 'not the password' });
+    await request(one).post('/api/login').set('X-Forwarded-For', '198.51.100.200').send({ password: PASSWORD }).expect(429);
+    await mine.post('/api/login').set('X-Forwarded-For', '198.51.100.201').send({ password: PASSWORD }).expect(200);
+    // A made-up mark gets no such favour.
+    await request(one).post('/api/login').set('X-Forwarded-For', '198.51.100.202').set('Cookie', 'kudo_device=made.up').send({ password: PASSWORD }).expect(429);
+  }, 30_000);
+
+  it('still counts wrong passwords from a device that has signed in before', async () => {
+    const one = createApp({ ...config, trustProxy: 1 }, database.db);
+    const mine = request.agent(one);
+    await mine.post('/api/login').send({ password: PASSWORD }).expect(200);
+    for (let i = 0; i < 5; i++) await mine.post('/api/login').set('X-Forwarded-For', `198.51.100.${i}`).send({ password: 'not the password' }).expect(401);
+    await mine.post('/api/login').set('X-Forwarded-For', '198.51.100.99').send({ password: PASSWORD }).expect(429);
+  });
+
+  it('ends every device mark when the password changes', async () => {
+    const one = createApp({ ...config, trustProxy: 1 }, database.db);
+    const mine = request.agent(one);
+    await mine.post('/api/login').send({ password: PASSWORD }).expect(200);
+    await setPassword(database.db, PASSWORD);
+    for (let i = 0; i < 50; i++) await request(one).post('/api/login').set('X-Forwarded-For', `198.51.100.${i}`).send({ password: 'not the password' });
+    await mine.post('/api/login').set('X-Forwarded-For', '198.51.100.201').send({ password: PASSWORD }).expect(429);
+  }, 30_000);
+
   it('refuses a sign-in posted from another site', async () => {
     await request(app())
       .post('/api/login')

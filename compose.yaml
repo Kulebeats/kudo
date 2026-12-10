@@ -17,6 +17,7 @@ services:
       DATABASE_URL: postgres://kudo:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/kudo
       KUDO_PASSWORD: ${KUDO_PASSWORD:-}
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      KUDO_SECRET_KEY: ${KUDO_SECRET_KEY:-}
     ports:
       # Only this machine can reach it. A reverse proxy with HTTPS goes in front on a server.
       - "127.0.0.1:${KUDO_PORT:-3000}:3000"

@@ -5,12 +5,18 @@ import { loadConfig } from './config.js';
 import { connect, runMigrations, waitForDatabase } from './db/client.js';
 import { Mail, startMail } from './mail.js';
 import { startReminders } from './push.js';
+import { sealStoredSecrets, useSecretKey } from './secrets.js';
 
 const config = loadConfig();
 const { db, pool } = connect(config.databaseUrl);
 
 await waitForDatabase(pool);
 await runMigrations(db);
+
+useSecretKey(config.secretKey);
+const sealed = await sealStoredSecrets(db);
+if (sealed) console.log(`Locked ${sealed} stored secret${sealed === 1 ? '' : 's'} with KUDO_SECRET_KEY.`);
+if (!config.secretKey) console.warn('KUDO_SECRET_KEY is not set: mail tokens and app secrets are kept unlocked in the database.');
 
 const account = await ensureAccount(db, config.initialPassword);
 if (account === 'created') console.log('Account created from KUDO_PASSWORD.');

@@ -2,6 +2,17 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.14.1 Security review
+
+From a review of the whole app. Nothing was found that let anyone in without the password; these close the gaps it did find.
+
+- The mail sign-in tokens, the mail apps' client secrets and the notification signing key can now be locked in the database with a key that lives only in the server's `.env` (`KUDO_SECRET_KEY`, 32 characters or more). A copy of the database or a backup is then no use for reading mail. On the first start with the key, what is already saved is locked. Without the key everything works as before and the server says so when it starts. Keep a copy of the key: with a wrong or missing key the server refuses to start rather than break mail quietly.
+- Calendar links are read only from the public internet. A link, or a redirect from one, that leads to the server itself or its private network is refused.
+- Sync no longer accepts names every object has, such as `constructor`, as fields of a task.
+- A flood of wrong passwords from strangers no longer pauses sign-in on a device that has signed in before. The password is still needed, and wrong tries from that device still count against it. A password change ends this for every device.
+- Signing out also clears the mail suggestions and calendar events kept on the device. A device the server signed out (signed out elsewhere, or the password changed) clears its tasks too, unless it holds changes not yet sent, which are kept for the next sign-in.
+- Server: no migration. Add `KUDO_SECRET_KEY` to `.env` to switch locking on.
+
 ## 0.14 Claude
 
 - Lelo can be added to Claude as a connector. Claude can then see the plan (late, today and the coming days), find tasks, add a task with a day, time, reminder, list, kind, notes and steps, change a task, tick steps, and finish or reopen a task. A repeating task finished by Claude comes back on its next day, as in the app.

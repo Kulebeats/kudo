@@ -30,6 +30,8 @@ export interface Config {
   /** Password for the single account, used only when no account exists yet. */
   initialPassword: string | undefined;
   sessionDays: number;
+  /** Locks the secrets kept in the database. Undefined leaves them as they are. */
+  secretKey?: string;
 }
 
 export function loadConfig(): Config {
@@ -43,5 +45,6 @@ export function loadConfig(): Config {
     webDir: process.env.WEB_DIR ?? path.resolve(here, '../../web/dist'),
     initialPassword: process.env.KUDO_PASSWORD || undefined,
     sessionDays: int('SESSION_DAYS', 180),
+    secretKey: process.env.KUDO_SECRET_KEY || undefined,
   };
 }

@@ -5,6 +5,7 @@ import { users } from '../db/schema.js';
 import { hashPassword } from './password.js';
 import { removeAllAccessKeys } from './accessKeys.js';
 import { deleteSessionsOfUser } from './sessions.js';
+import { forgetDeviceMarks } from './device.js';
 
 /** Lelo has one account. Its name is fixed; only the password is chosen. */
 export const ACCOUNT_NAME = 'kudo';
@@ -44,5 +45,6 @@ export async function setPassword(db: Db, password: string): Promise<void> {
     .onConflictDoUpdate({ target: users.username, set: { passwordHash, passwordChangedAt: new Date() } })
     .returning({ id: users.id });
   if (row) await deleteSessionsOfUser(db, row.id);
+  await forgetDeviceMarks(db);
   await removeAllAccessKeys(db);
 }
