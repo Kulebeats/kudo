@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 import helmet from 'helmet';
-import { isYmd, type ApiError, type Health, type Me } from '@kudo/shared';
+import { isYmd, type AccessKeysResponse, type ApiError, type Health, type Me, type NewAccessKey } from '@kudo/shared';
+import { BadAccessKey, createAccessKey, listAccessKeys, removeAccessKey } from './auth/accessKeys.js';
 import { findAccount } from './auth/account.js';
 import { verifyPassword } from './auth/password.js';
 import { FailureLimiter } from './auth/rateLimit.js';
@@ -12,6 +13,7 @@ import type { Db } from './db/client.js';
 import { BadCalendar, Calendars, type FetchText } from './calendar.js';
 import { BadMail, isProvider, Mail } from './mail.js';
 import { BadSubscription, pushKeys, readSubscription, rememberSubject, removeDevice, saveDevice, sendTest, webPushSender, type Sender } from './push.js';
+import { connectorHandler } from './connector.js';
 import { BadSync, readSyncRequest, sync } from './sync.js';
 import { PRIVACY_HTML } from './privacy.js';
 
@@ -332,8 +334,33 @@ export function createApp(config: Config, db: Db, options: { sender?: Sender; fe
     res.json({ items: await mail.items() });
   });
 
+  // Access keys for Claude. A key is shown once, here, when it is made; after that only its name and dates.
+  const connectorUrl = (req: Request) => `${origin(req)}/mcp`;
+
+  api.get('/access-keys', requireSession, async (req, res) => {
+    res.json({ keys: await listAccessKeys(db), url: connectorUrl(req) } satisfies AccessKeysResponse);
+  });
+
+  api.post('/access-keys', requireSession, async (req, res) => {
+    try {
+      const { key } = await createAccessKey(db, (req.body as { name?: unknown } | undefined)?.name);
+      res.status(201).json({ key, keys: await listAccessKeys(db), url: connectorUrl(req) } satisfies NewAccessKey);
+    } catch (err) {
+      if (err instanceof BadAccessKey) return fail(res, 400, err.message);
+      throw err;
+    }
+  });
+
+  api.post('/access-keys/:id/remove', requireSession, async (req, res) => {
+    await removeAccessKey(db, String(req.params.id));
+    res.json({ keys: await listAccessKeys(db), url: connectorUrl(req) } satisfies AccessKeysResponse);
+  });
+
   api.use((_req, res) => fail(res, 404, 'Not found.'));
   app.use('/api', api);
+
+  // The connector for Claude. It sits outside /api on purpose: it takes an access key, never the sign-in cookie.
+  app.all('/mcp', express.json({ limit: '1mb' }), connectorHandler(db, config.version));
 
   // Public: Google asks for it before an app with Gmail access can be published.
   app.get('/privacy', (_req, res) => {

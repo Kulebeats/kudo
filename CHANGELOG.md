@@ -2,6 +2,14 @@
 
 One entry per version, newest first. Scope for each version is in `docs/BUILD-PLAN.md`.
 
+## 0.14 Claude
+
+- Lelo can be added to Claude as a connector. Claude can then see the plan (late, today and the coming days), find tasks, add a task with a day, time, reminder, list, kind, notes and steps, change a task, tick steps, and finish or reopen a task. A repeating task finished by Claude comes back on its next day, as in the app.
+- Connections > Claude makes an access key. The key is shown once, with the connector's address, and can be removed at any time. Up to five keys, each with a name and the day it was last used. Changing the password removes every key.
+- A key opens the connector and nothing else. It can't sign in, delete anything, or reach calendars, mail, devices or Connections. Ten wrong keys from one address pause it for up to 15 minutes.
+- Tasks Claude adds carry the label `@claude`, so a saved view can show them.
+- Works in claude.ai, the Claude desktop and phone apps (Customize > Connectors > add a custom connector, sign-in “API key”, sent as a Bearer token) and in Claude Code (`claude mcp add --transport http lelo https://<host>/mcp --header "Authorization: Bearer <key>"`).
+- Server: migration `0006_access_keys`. The connector's address is `/mcp` on the same host, so the proxy needs no change. New packages: `@modelcontextprotocol/sdk` and `zod` (plain JavaScript, no native add-ons).
 ## 0.13.2 Travel bookings, tidied
 
 - Mail from a trip that's already over is no longer offered: when every date a sender's travel mail names is past, its undated mail (a reminder, a boarding pass) is taken to belong to that trip too. Travel mail with no date at all is only offered for three days after it comes.

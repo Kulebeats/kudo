@@ -423,3 +423,51 @@ export function stepProgress(steps: readonly Step[]): { done: number; total: num
   const done = steps.filter((s) => s.done).length;
   return { done, total: steps.length, percent: steps.length ? Math.round((done / steps.length) * 100) : 0 };
 }
+
+/** Fields after a change to the steps. Ticking the last open step finishes the task; reopening one reopens it. */
+export function stepFields(task: Pick<TaskData, 'done'>, steps: Step[], now = Date.now()): Partial<TaskData> {
+  const { done, total } = stepProgress(steps);
+  const fields: Partial<TaskData> = { steps };
+  if (total > 0 && done === total && !task.done) Object.assign(fields, { done: true, doneAt: now });
+  if (task.done && total > 0 && done < total) Object.assign(fields, { done: false, doneAt: null });
+  return fields;
+}
+
+/** The fields a repeating task's next copy keeps: what it is, not how far it got. Steps need fresh ids. */
+export function repeatCopy(t: TaskData, newId: () => string): Partial<TaskData> & { title: string } {
+  return {
+    title: t.title,
+    kindId: t.kindId,
+    listId: t.listId,
+    time: t.time,
+    evening: t.evening,
+    repeat: t.repeat,
+    reminder: t.reminder,
+    moreReminders: t.moreReminders,
+    remindAgain: t.remindAgain,
+    important: t.important,
+    labels: t.labels,
+    sectionId: t.sectionId,
+    notes: t.notes,
+    steps: t.steps.map((s) => ({ ...s, id: newId(), done: false })),
+  };
+}
+
+/** The label on a task that Claude added through the connector, so it is easy to find. */
+export const CLAUDE_LABEL = 'claude';
+
+/** An access key for Claude, as Settings shows it. The key itself is shown once, when it is made. */
+export interface AccessKeyInfo {
+  id: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+export interface AccessKeysResponse {
+  keys: AccessKeyInfo[];
+  /** The address to give Claude. */
+  url: string;
+}
+export interface NewAccessKey extends AccessKeysResponse {
+  key: string;
+}

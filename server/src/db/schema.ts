@@ -118,3 +118,15 @@ export const mailItems = pgTable(
   },
   (t) => [index('mail_items_received_at_idx').on(t.receivedAt)],
 );
+
+/**
+ * Keys that let Claude reach tasks, lists and the plan through the connector. Only a hash is stored,
+ * as with sessions. A key is not a sign-in: it opens the connector's address and nothing else.
+ */
+export const accessKeys = pgTable('access_keys', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tokenHash: text('token_hash').notNull().unique(),
+  name: text('name').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+});

@@ -1,4 +1,4 @@
-import type { ApiError, CalendarEventsResponse, CalendarInfo, Health, MailItemsResponse, MailProvider, MailStatus, Me, MicrosoftAudience } from '@kudo/shared';
+import type { AccessKeysResponse, ApiError, CalendarEventsResponse, CalendarInfo, Health, MailItemsResponse, MailProvider, MailStatus, Me, MicrosoftAudience, NewAccessKey } from '@kudo/shared';
 
 export class HttpError extends Error {
   constructor(
@@ -56,4 +56,7 @@ export const api = {
   removeMailAccount: (id: string) => call<MailStatus>('POST', `/mail/accounts/${encodeURIComponent(id)}/remove`),
   checkMail: () => call<MailStatus>('POST', '/mail/check'),
   mailItems: () => call<MailItemsResponse>('GET', '/mail/items'),
+  accessKeys: () => call<AccessKeysResponse>('GET', '/access-keys'),
+  addAccessKey: (name: string) => call<NewAccessKey>('POST', '/access-keys', { name }),
+  removeAccessKey: (id: string) => call<AccessKeysResponse>('POST', `/access-keys/${encodeURIComponent(id)}/remove`),
 };
