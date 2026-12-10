@@ -159,4 +159,21 @@ describe('the connector', () => {
     expect((await stored(first.nextId!)).deleted).toBe(true);
     expect((await stored(added.id)).nextId).toBeNull();
   });
+  it('reads records saved before newer fields existed', async () => {
+    await database.db.execute(sql`insert into records (id, type, data, field_times) values ('test-old', 'task', '{"title":"Old import","done":false,"deleted":false,"steps":[],"notes":"","reminder":"none","backlog":false,"createdAt":1,"order":1}', '{}')`);
+    const lists = await tool<{ lists: { name: string; sections: string[] }[] }>('list_lists');
+    expect(lists.lists.map((l) => l.name)).toEqual(expect.arrayContaining(['Projects', 'Groceries']));
+    const found = await tool<{ tasks: { id: string }[] }>('find_tasks', { words: 'old import' });
+    expect(found.tasks.map((t) => t.id)).toEqual(['test-old']);
+    await tool('get_task', { id: 'test-old' });
+  });
+
+  it('makes one next copy when a repeating task is finished twice at once', async () => {
+    const { today } = await tool<{ today: string }>('get_plan');
+    const { added } = await tool<{ added: { id: string } }>('add_task', { title: 'Twice at once', day: today, repeat: 'daily' });
+    await Promise.all([tool('complete_task', { id: added.id }), tool('complete_task', { id: added.id })]);
+    const all = await sync(database.db, 0, []);
+    const copies = all.records.filter((r) => r.type === 'task' && (r.data as TaskData).title === 'Twice at once' && !(r.data as TaskData).deleted);
+    expect(copies).toHaveLength(2);
+  });
 });

@@ -24,6 +24,7 @@ import {
   REPEATS,
   stepFields,
   stepProgress,
+  type DataOf,
   type KindData,
   type ListData,
   type PlanData,
@@ -66,7 +67,9 @@ async function load(db: Db, now: number): Promise<Everything> {
     .select({ id: records.id, type: records.type, data: records.data })
     .from(records)
     .where(inArray(records.type, ['task', 'list', 'kind', 'plan', 'prefs']));
-  const of = <T>(type: string) => rows.filter((r) => r.type === type && r.data.deleted !== true).map((r) => ({ ...(r.data as T), id: r.id }));
+  // Records written before a field existed do not have it, so each one is laid over its defaults, as the app does.
+  const of = <K extends 'task' | 'list' | 'kind'>(type: K) =>
+    rows.filter((r) => r.type === type && r.data.deleted !== true).map((r) => ({ ...DEFAULTS[type](now), ...(r.data as Partial<DataOf[K]>), id: r.id }) as WithId<DataOf[K]>);
   const prefs = { ...DEFAULTS.prefs(now), ...(rows.find((r) => r.id === PREFS_ID && r.type === 'prefs')?.data as Partial<PrefsData> | undefined) };
   const { day: today, time: clock } = localMoment(now, prefs.timeZone);
   const plan = (rows.find((r) => r.id === PLAN_ID && r.type === 'plan')?.data as PlanData | undefined) ?? defaultPlan(today);
@@ -77,9 +80,9 @@ async function load(db: Db, now: number): Promise<Everything> {
     clock,
     prefs,
     plan,
-    tasks: of<TaskData>('task'),
-    lists: of<ListData>('list').sort(byOrder),
-    kinds: of<KindData>('kind').sort(byOrder),
+    tasks: of('task'),
+    lists: of('list').sort(byOrder),
+    kinds: of('kind').sort(byOrder),
   };
 }
 
@@ -172,6 +175,12 @@ function dropNextOps(t: TaskData, all: Everything): SyncOp[] {
   return next && !next.done && !next.closed ? [{ id: next.id, type: 'task', fields: { deleted: true }, at: all.now }] : [];
 }
 
+/**
+ * The tail of the queue of changes. Two calls that finish the same repeating task must not both find it open
+ * and both make its next copy. One server process serves one person, so a queue in memory is enough.
+ */
+let changes: Promise<unknown> = Promise.resolve();
+
 const READ = { readOnlyHint: true, openWorldHint: false } as const;
 const CHANGE = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 
@@ -199,6 +208,12 @@ export function buildConnector(db: Db, version: string, clock: () => number = Da
       if (err instanceof ToolProblem) return { isError: true, content: [{ type: 'text' as const, text: err.message }] };
       throw err;
     }
+  };
+  /** For tools that change things: one at a time, so each sees what the one before it wrote. */
+  const change = (work: (all: Everything) => Promise<unknown>) => {
+    const result = changes.then(() => run(work));
+    changes = result.catch(() => undefined);
+    return result;
   };
 
   server.registerTool(
@@ -327,7 +342,7 @@ export function buildConnector(db: Db, version: string, clock: () => number = Da
       annotations: CHANGE,
     },
     (a) =>
-      run(async (all) => {
+      change(async (all) => {
         if (a.time && !a.day) throw new ToolProblem('A time needs a day. Give the day as well.');
         if (a.backlog && a.day) throw new ToolProblem('A backlog task has no day. Leave out one of the two.');
         const reminder = a.reminder ?? (a.time ? 'at-time' : 'none');
@@ -380,7 +395,7 @@ export function buildConnector(db: Db, version: string, clock: () => number = Da
       annotations: CHANGE,
     },
     (a) =>
-      run(async (all) => {
+      change(async (all) => {
         const t = taskById(all, a.id);
         const fields: Partial<TaskData> = {};
         if (a.title !== undefined) fields.title = a.title.trim();
@@ -445,7 +460,7 @@ export function buildConnector(db: Db, version: string, clock: () => number = Da
       annotations: CHANGE,
     },
     ({ id, done }) =>
-      run(async (all) => {
+      change(async (all) => {
         const t = taskById(all, id);
         if (done ?? true) {
           if (t.done) return { alreadyDone: show(t, all) };
