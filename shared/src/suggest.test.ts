@@ -140,6 +140,10 @@ describe('suggestions', () => {
     expect(keys([m('a:4', { receivedDay: '2026-12-06' })])).toEqual(['travel:flyair:~2026-12']);
     // A boarding pass from a booking agent and a check-in from the airline, both today, are one trip.
     expect(keys([m('a:5', {}), m('a:6', { from: 'Agent <no-reply@agent.example>', subject: 'Boarding pass' })])).toHaveLength(1);
+    // ...and take the date an older mail from either of them names, whichever is read first.
+    const linked = [m('a:7', {}), m('a:8', { from: 'Agent <no-reply@agent.example>' }), m('a:9', { from: 'Agent <no-reply@agent.example>', receivedDay: '2026-12-01', due: '2026-12-11' })];
+    expect(keys(linked)).toEqual(['travel:flyair:2026-12-11']);
+    expect(keys([linked[1]!, linked[0]!, linked[2]!])).toEqual(['travel:agent:2026-12-11']);
   });
 
   it('accepts exactly these rules in synced prefs', () => {

@@ -128,7 +128,10 @@ export function suggestions(input: {
   const handled = prefs.dismissed.filter((k) => k.startsWith('travel:'));
   for (const m of newest) {
     if (groupOf(m).some((g) => travelTaken.has(g))) continue;
-    const run = newest.filter((o) => o === m || shares(o, m));
+    // Everything linked to it, through any chain of shared senders and days.
+    const run = [m];
+    for (let i = 0; i < run.length; i++) for (const o of newest) if (!run.includes(o) && shares(o, run[i]!)) run.push(o);
+    run.sort((a, b) => newest.indexOf(a) - newest.indexOf(b));
     run.forEach((o) => groupOf(o).forEach((g) => travelTaken.add(g)));
     const dates = run.map((o) => o.due).filter((d): d is Ymd => d !== null);
     const ahead = dates.filter((d) => d >= today).sort();
