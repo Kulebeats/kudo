@@ -114,11 +114,13 @@ export function suggestions(input: {
   }
 
   // One trip brings a run of mail (ticket, check-in, boarding pass, seat offers), so travel mail
-  // from the same sender, or for the same day, is offered once. The newest stands for the run and
-  // takes the travel date any of them names. Its key names the trip, not a message, so turning it
-  // down (or accepting it) holds after the messages themselves are gone.
-  const travel = (input.mail ?? []).filter((m) => m.kind === 'travel' && !(m.due && m.due < today));
-  const groupOf = (m: MailItem) => [senderGroup(m.from), m.due].filter(Boolean) as string[];
+  // from the same sender, for the same day, or (with no date) come the same day, is offered once.
+  // The newest stands for the run and takes the travel date it names. A run whose dates are all
+  // past is a trip that's over; one with no date at all is only offered while its mail is new.
+  // Its key names the trip, not a message, so turning it down (or accepting it) holds after the
+  // messages themselves are gone.
+  const travel = (input.mail ?? []).filter((m) => m.kind === 'travel');
+  const groupOf = (m: MailItem) => [senderGroup(m.from), m.due ?? `r:${m.receivedDay}`];
   const shares = (a: MailItem, b: MailItem) => groupOf(a).some((g) => groupOf(b).includes(g));
   const newest = [...travel].sort((a, b) => (a.receivedDay < b.receivedDay ? 1 : a.receivedDay > b.receivedDay ? -1 : 0));
   const travelPick = new Map<string, { mail: MailItem; key: string }>();
@@ -128,7 +130,11 @@ export function suggestions(input: {
     if (groupOf(m).some((g) => travelTaken.has(g))) continue;
     const run = newest.filter((o) => o === m || shares(o, m));
     run.forEach((o) => groupOf(o).forEach((g) => travelTaken.add(g)));
-    const due = m.due ?? run.find((o) => o.due)?.due ?? null;
+    const dates = run.map((o) => o.due).filter((d): d is Ymd => d !== null);
+    const ahead = dates.filter((d) => d >= today).sort();
+    if (dates.length && !ahead.length) continue;
+    if (!dates.length && daysBetween(m.receivedDay, today) > 3) continue;
+    const due = m.due && m.due >= today ? m.due : (ahead[0] ?? null);
     const group = senderGroup(m.from);
     const key = `travel:${group}:${due ?? `~${m.receivedDay.slice(0, 7)}`}`;
     // With no date, a trip from the same sender already dealt with, still to come or this month, covers it.
