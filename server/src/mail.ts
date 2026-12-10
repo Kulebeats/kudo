@@ -354,14 +354,22 @@ export class Mail {
       await this.db.delete(mailItems).where(lt(mailItems.receivedAt, new Date(t - MAIL_DAYS * DAY_MS)));
       const accounts = await this.db.select().from(mailAccounts).where(eq(mailAccounts.enabled, true));
       const timeZone = accounts.length ? await ownerTimeZone(this.db) : 'UTC';
-      // New rules: pick again from the last two weeks, so mail they now cover isn't missed. Each
-      // account starts over from two weeks back; one that can't be read now does it when it can.
+      // New rules: what is kept is sorted again by them (a message they no longer pick out goes),
+      // and each account is read again from two weeks back, so mail they now cover isn't missed.
+      // An account that can't be read now does it when it can; nothing kept is lost meanwhile.
       const [stored] = await this.db.select({ value: serverValues.value }).from(serverValues).where(eq(serverValues.name, RULES));
       const rescan = stored?.value !== String(MAIL_RULES_VERSION);
       if (rescan) {
         const value = String(MAIL_RULES_VERSION);
         await this.db.transaction(async (tx) => {
-          await tx.delete(mailItems);
+          for (const row of await tx.select({ id: mailItems.id, data: mailItems.data }).from(mailItems)) {
+            const item = row.data as MailItem;
+            const rule = classifyMail(item, item.receivedDay);
+            if (!rule) await tx.delete(mailItems).where(eq(mailItems.id, row.id));
+            else if (rule.kind !== item.kind || rule.due !== item.due) {
+              await tx.update(mailItems).set({ data: { ...item, kind: rule.kind, due: rule.due } }).where(eq(mailItems.id, row.id));
+            }
+          }
           await tx.update(mailAccounts).set({ checkedAt: null });
           await tx.insert(serverValues).values({ name: RULES, value }).onConflictDoUpdate({ target: serverValues.name, set: { value } });
         });

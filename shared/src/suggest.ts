@@ -114,24 +114,39 @@ export function suggestions(input: {
   }
 
   // One trip brings a run of mail (ticket, check-in, boarding pass, seat offers), so travel mail
-  // from the same sender, or for the same day, is offered once: the newest stands for the rest, and
-  // turning any of them down turns the whole run down.
-  const dismissedKeys = new Set(prefs.dismissed);
+  // from the same sender, or for the same day, is offered once. The newest stands for the run and
+  // takes the travel date any of them names. Its key names the trip, not a message, so turning it
+  // down (or accepting it) holds after the messages themselves are gone.
   const travel = (input.mail ?? []).filter((m) => m.kind === 'travel' && !(m.due && m.due < today));
   const groupOf = (m: MailItem) => [senderGroup(m.from), m.due].filter(Boolean) as string[];
   const shares = (a: MailItem, b: MailItem) => groupOf(a).some((g) => groupOf(b).includes(g));
-  const travelPick = new Set<string>();
+  const newest = [...travel].sort((a, b) => (a.receivedDay < b.receivedDay ? 1 : a.receivedDay > b.receivedDay ? -1 : 0));
+  const travelPick = new Map<string, { mail: MailItem; key: string }>();
   const travelTaken = new Set<string>();
-  for (const m of [...travel].sort((a, b) => (a.receivedDay < b.receivedDay ? 1 : a.receivedDay > b.receivedDay ? -1 : 0))) {
+  const handled = prefs.dismissed.filter((k) => k.startsWith('travel:'));
+  for (const m of newest) {
     if (groupOf(m).some((g) => travelTaken.has(g))) continue;
-    groupOf(m).forEach((g) => travelTaken.add(g));
-    if (!travel.some((o) => dismissedKeys.has(`mail:${o.id}`) && shares(o, m))) travelPick.add(m.id);
+    const run = newest.filter((o) => o === m || shares(o, m));
+    run.forEach((o) => groupOf(o).forEach((g) => travelTaken.add(g)));
+    const due = m.due ?? run.find((o) => o.due)?.due ?? null;
+    const group = senderGroup(m.from);
+    const key = `travel:${group}:${due ?? `~${m.receivedDay.slice(0, 7)}`}`;
+    // With no date, a trip from the same sender already dealt with, still to come or this month, covers it.
+    const covers = (k: string) => {
+      if (!k.startsWith(`travel:${group}:`)) return false;
+      const when = k.slice(group.length + 8);
+      return when.startsWith('~') ? when === `~${m.receivedDay.slice(0, 7)}` : when >= today;
+    };
+    if (!due && handled.some(covers)) continue;
+    travelPick.set(m.id, { mail: { ...m, due }, key });
   }
 
-  for (const m of input.mail ?? []) {
+  for (const raw of input.mail ?? []) {
+    const pick = raw.kind === 'travel' ? travelPick.get(raw.id) : undefined;
+    if (raw.kind === 'travel' && !pick) continue;
+    const m = pick?.mail ?? raw;
     // Past its due date, or a delivery from days ago: most likely dealt with already.
     if ((m.due && m.due < today) || (m.kind === 'delivery' && daysBetween(m.receivedDay, today) > 3)) continue;
-    if (m.kind === 'travel' && !travelPick.has(m.id)) continue;
     const why =
       m.kind === 'bill'
         ? m.due && m.due >= today
@@ -147,7 +162,7 @@ export function suggestions(input: {
             ? `Needed by ${dayInText(m.due, today)}. A task for it?`
             : 'A task for it?';
     const got = daysBetween(m.receivedDay, today) <= 0 ? 'today' : dayInText(m.receivedDay, today);
-    out.push({ rule: m.kind, key: `mail:${m.id}`, mail: m, why: `In ${MAIL_PROVIDER_NAME[m.provider]}, ${got}. ${why}` });
+    out.push({ rule: m.kind, key: pick?.key ?? `mail:${m.id}`, mail: m, why: `In ${MAIL_PROVIDER_NAME[m.provider]}, ${got}. ${why}` });
   }
 
   const muted = new Set(prefs.muted);
